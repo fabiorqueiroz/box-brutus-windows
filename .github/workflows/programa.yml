@@ -1,0 +1,24 @@
+name: Programa do Windows
+on:
+  push:
+    paths: ['programa/**', 'public/eventos.js', 'public/carros.js', 'public/telemetria.js', '.github/workflows/programa.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  montar:
+    runs-on: windows-latest
+    defaults:
+      run: { shell: bash, working-directory: programa }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with: { go-version-file: programa/go.mod, cache-dependency-path: programa/go.sum }
+      - run: go vet ./...
+      - run: go test ./...
+      - run: ./teste-atualizacao.sh
+        timeout-minutes: 5
+      - run: ./montar.sh 1.3.0
+      - run: sha256sum BoxBrutus.exe
+      - uses: actions/upload-artifact@v5
+        with: { name: BoxBrutus, path: programa/BoxBrutus.exe }

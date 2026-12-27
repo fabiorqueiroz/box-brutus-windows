@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>O que o Box Brutus lê e envia</title>
+<style>body{font:17px/1.6 system-ui,sans-serif;color:#2a2624;max-width:46em;margin:0 auto;padding:32px 20px 80px}h1{border-top:4px solid #f0622a;padding-top:18px;line-height:1.2}h2{margin-top:1.8em}code{background:#f7f5f3;padding:1px 5px;border-radius:4px;font-size:.92em}li{margin:.35em 0}</style></head><body>
+<h1>O que o Box Brutus lê e envia</h1>
+<p>O programa lê só a telemetria que o iRacing libera neste PC e manda ao app da equipe o resumo dos seus treinos. Esta página descreve a versão {{versao}}.</p>
+
+<h2>O que ele lê</h2>
+<p>Uma única fonte: a memória compartilhada <code>Local\IRSDKMemMapFileName</code>, que o próprio iRacing cria para programas de telemetria. Ela é aberta somente para leitura. Dela, o programa usa:</p>
+<ul>
+<li>Sessão e volta: <code>SessionUniqueID</code>, <code>SessionNum</code>, <code>SessionTime</code>, <code>LapCompleted</code>, <code>LapLastLapTime</code>, <code>LapDistPct</code></li>
+<li>Carro: <code>IsOnTrack</code>, <code>OnPitRoad</code>, <code>FuelLevel</code>, <code>PlayerCarMyIncidentCount</code></li>
+<li>Pista e tempo: <code>TrackTempCrew</code> (ou <code>TrackTemp</code>), <code>AirTemp</code>, <code>SolarAltitude</code>, <code>WeatherDeclaredWet</code>, <code>TrackWetness</code></li>
+<li>Texto da sessão: pista, traçado, categoria, tipo da sessão, número da subsessão, carro, tanque permitido, seu ID do iRacing e seu iRating</li>
+</ul>
+<p>O texto da sessão também traz os outros participantes. O programa passa por essas linhas para achar a sua e não guarda nem envia nada dos outros.</p>
+
+<h2>O que ele envia</h2>
+<p>Um registro por sessão e condição (dia, noite ou chuva), na coleção <code>treinos</code>, a partir de 3 voltas limpas:</p>
+<ul>
+<li>Quem e quando: <code>piloto</code> e <code>uid</code> (seus identificadores no app), <code>quando</code>, <code>origem</code></li>
+<li>Onde: <code>prova</code>, <code>pista</code>, <code>pistaId</code>, <code>carro</code>, <code>carroId</code>, <code>tipo</code>, <code>cond</code></li>
+<li>Ritmo: <code>n</code> (voltas), <code>volta</code> (média), <code>melhor</code>, <code>desvio</code>, <code>stint</code>, <code>inc</code> (incidentes)</li>
+<li>Combustível e temperatura: <code>cons</code>, <code>tanque</code>, <code>tpista</code>, <code>tar</code></li>
+<li><code>vs</code>: o tempo e o consumo de cada volta limpa, até 400</li>
+</ul>
+<p>Em sessões online de pista, também o seu iRating (<code>ir</code>) e a data dele (<code>irEm</code>), no seu cadastro de piloto.</p>
+<p>Os pilotos aprovados pela equipe veem esses dados no app. Para conferir o que saiu daqui, abra <b>Ver o último envio</b> no menu do programa.</p>
+
+<h2>O traçado das voltas, só se você quiser</h2>
+<p>É uma pergunta à parte e vem desligado. Se você disser não, nada desta seção é lido nem enviado, e os treinos continuam iguais. Para mudar de ideia, use <b>Enviar o traçado das voltas</b> no menu.</p>
+<p>Ligado, o programa lê também, da mesma memória do iRacing: <code>Speed</code>, <code>Brake</code>, <code>Throttle</code>, <code>Gear</code>, <code>SteeringWheelAngle</code>, <code>YawNorth</code> (ou <code>Yaw</code>), <code>VelocityX</code> e <code>VelocityY</code>, além do comprimento da pista.</p>
+<p>Das voltas limpas, ele envia no máximo a cada 5 minutos:</p>
+<ul>
+<li>Um resumo por pista, carro e condição, na coleção <code>telemetria</code>: <code>uid</code>, <code>piloto</code>, <code>chave</code>, <code>pistaId</code>, <code>carroId</code>, <code>pista</code>, <code>carro</code>, <code>cond</code>, <code>n</code> (pontos por volta), <code>comp</code> (metros da pista), <code>quando</code>, <code>qtd</code> (voltas guardadas), <code>melhor</code> e <code>aberto</code> (se os colegas podem ver)</li>
+<li>As voltas, até 12 por resumo, em <code>voltas</code>: <code>q</code> (quando), <code>t</code> (tempo), <code>l</code> (litros), <code>tp</code> e <code>ta</code> (temperatura da pista e do ar) e <code>d</code>, o traçado a cada 10 metros: tempo, velocidade, freio, acelerador, marcha e volante</li>
+<li><code>rumo</code>: a direção do carro em uma das voltas, para desenhar a pista</li>
+</ul>
+<p>Uma função roda só na conta do chefe da equipe, e só com esse sim: a volta de referência. Nas outras contas, o programa não abre essas pastas. Ele procura arquivos <code>.blap</code> nas pastas <code>setups</code> e <code>lapfiles</code> do iRacing, dentro de Documentos, e em nenhuma outra. Dos outros arquivos dali, como os setups, ele só vê o nome na lista e não abre nenhum. A cada 2 minutos ele confere se há arquivo novo ali. O <code>.blap</code> do próprio chefe é aberto só para ver de quem é, e não é enviado. O de outra pessoa vai para a coleção <code>referencias</code> quando o carro e a pista combinam com uma volta que ele já deu:</p>
+<ul>
+<li><code>uid</code>, <code>chave</code>, <code>pista</code>, <code>carro</code>, <code>n</code>, <code>comp</code>, <code>quando</code> e <code>rumo</code>, como acima; <code>nome</code> (a temporada e a semana), <code>origem</code> e <code>para</code> (sempre "eu": só quem enviou vê)</li>
+<li><code>volta</code>, com o tempo e o traçado, nos mesmos campos das voltas acima. O número da conta de quem fez a volta, o nome do arquivo e o arquivo original não são enviados.</li>
+</ul>
+<p>No app, o chefe pode mostrar a referência ao time.</p>
+<p>Só você vê o seu traçado. Nem o chefe o abre. Se quiser, libere para os colegas na aba Performance do app. O programa lê essa escolha em <code>preferencias</code> e não a muda.</p>
+<p>O traçado vai em um texto comprido. <b>Ver o último envio</b> mostra só o começo dele e diz quantas letras foram enviadas.</p>
+<p>Desligar no menu para a leitura e apaga as voltas guardadas no PC. O que já está no app você apaga na aba Performance.</p>
+
+<h2>Com quem ele fala</h2>
+<ul>
+<li><code>brutus-racing.web.app</code>: o app da equipe. O programa busca a lista de eventos e de carros, a configuração pública e o aviso de versão nova.</li>
+<li><code>firestore.googleapis.com</code>: o banco de dados do app. Recebe os envios acima. O programa também lê ali o seu cadastro no app, o seu iRating gravado e as provas.</li>
+<li><code>securetoken.googleapis.com</code>: o Google confirma que a conta é sua.</li>
+<li>O endereço indicado no aviso de versão nova, só para baixar a atualização.</li>
+</ul>
+<p>Ao ligar a conta, ele abre uma página no seu navegador e escuta em <code>127.0.0.1</code>, só dentro deste PC, por no máximo 10 minutos. Fora isso, não aceita conexões. Como em qualquer acesso à internet, esses servidores veem o seu endereço IP.</p>
+
+<h2>O que fica neste PC</h2>
+<p>Tudo na pasta <code>%LOCALAPPDATA%\BoxBrutus</code>:</p>
+<ul>
+<li><code>BoxBrutus.exe</code> e, depois de uma atualização, <code>BoxBrutus.anterior.exe</code></li>
+<li><code>conta.dat</code>: a chave que mantém você ligado ao app, cifrada pelo Windows para o seu usuário. É a sua conta no Box Brutus: não dá acesso ao seu e-mail nem ao resto da conta Google, e o programa nunca vê a sua senha.</li>
+<li><code>treinos</code>: as voltas medidas, com os dados da sessão. São apagadas 30 dias depois da última volta, se já foram enviadas ou se eram poucas para enviar.</li>
+<li><code>tracado.txt</code>: a sua resposta sobre o traçado. Com ele ligado, <code>tracados</code> guarda as voltas até o envio, por no máximo 30 dias. Só na conta do chefe, <code>pistas</code> guarda uma volta por pista e carro, para reconhecer a pista de uma referência, e <code>referencias.json</code> anota quais arquivos já foram vistos.</li>
+<li><code>ultimo-envio.txt</code>, <code>registro.txt</code> (mensagens do programa), <code>aceite.txt</code>, <code>versao-recusada.txt</code> e esta página</li>
+</ul>
+<p>No registro do Windows, só no seu usuário: a abertura junto com o Windows (<code>CurrentVersion\Run</code>), que você desliga no menu, e a entrada em Aplicativos instalados (<code>CurrentVersion\Uninstall\BoxBrutus</code>).</p>
+
+<h2>O que ele não faz</h2>
+<ul>
+<li>Não lê teclado, tela, microfone, câmera, navegador, arquivos pessoais nem outros programas. Fora da pasta do programa, ele só olha essas duas do iRacing, e só na conta do chefe.</li>
+<li>Não usa a sua senha do iRacing e não escreve nada no simulador.</li>
+<li>Não pede permissão de administrador e não instala driver nem serviço.</li>
+</ul>
+
+<h2>Atualizações automáticas</h2>
+<p>Ao abrir e a cada 6 horas, o programa procura uma versão nova. Ele só instala o arquivo se a impressão digital SHA-256 for a anunciada pelo app, e espera o iRacing fechar. Se a versão nova não abrir, volta à anterior. Se um dia o programa passar a ler ou enviar algo a mais, ele pergunta de novo antes de continuar.</p>
+
+<h2>Como sair e remover</h2>
+<p>Para fechar, use <b>Sair</b> no menu do ícone. Para remover, abra Configurações do Windows, Aplicativos, Box Brutus. Isso apaga a pasta e as duas entradas do registro; o programa removido vai para a pasta temporária do Windows. O que já foi enviado continua no app. Você apaga os seus treinos na aba Treinos e o traçado na aba Performance.</p>
+</body></html>
