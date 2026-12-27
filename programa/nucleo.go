@@ -34,6 +34,8 @@ type Nucleo struct {
 
 	tracouEm time.Time // último envio de traçado
 	contou   string    // último resumo das referências no registro
+	guiou    time.Time // última vez em que o piloto estava no carro, na pista
+	adiada   bool      // a busca de referências espera o piloto sair da pista
 }
 
 func (n *Nucleo) diz(e string) {
@@ -75,6 +77,9 @@ func (n *Nucleo) Le(t *Telemetria) {
 	}
 	if chave != n.chaveS {
 		n.chaveS, n.s = chave, nil
+	}
+	if a.Pilotando {
+		n.guiou = time.Now()
 	}
 	n.anota(a)
 	if n.tracar {
@@ -259,10 +264,9 @@ func (n *Nucleo) Envia() bool {
 	n.mu.Unlock()
 	resta := n.enviaRating(m)
 	resta = n.enviaTracados(m) || resta
-	resta = n.enviaReferencias(m) || resta
 	if len(pend) == 0 {
 		n.diz("Tudo certo, " + m.Nome + ". Pronto para o próximo treino")
-		return resta
+		return n.enviaReferencias(m) || resta
 	}
 	falhou, outra := false, false
 	for _, s := range pend {
@@ -297,5 +301,5 @@ func (n *Nucleo) Envia() bool {
 	default:
 		n.diz("Treinos enviados, " + m.Nome)
 	}
-	return falhou || outra || resta
+	return n.enviaReferencias(m) || falhou || outra || resta
 }

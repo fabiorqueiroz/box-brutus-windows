@@ -132,6 +132,7 @@ type Referencias struct {
 type naEspera struct {
 	CarroID int     `json:"carroId"`
 	Comp    float64 `json:"comp"`
+	Pistas  string  `json:"pistas"` // as que já foram comparadas com ele
 }
 
 const (
@@ -202,10 +203,20 @@ func (n *Nucleo) buscaReferencia() bool {
 	return n.tracar && n.chefe
 }
 
+// naPista: com o piloto no carro, a busca de referências espera, para não disputar o disco com o iRacing
+func (n *Nucleo) naPista() bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return time.Since(n.guiou) < 10*time.Second
+}
+
 // TemReferenciaNova diz se apareceu algum .blap ainda não examinado
 func (n *Nucleo) TemReferenciaNova() bool {
-	if !n.buscaReferencia() {
+	if !n.buscaReferencia() || n.naPista() {
 		return false
+	}
+	if n.adiada {
+		return true
 	}
 	r := n.leReferencias()
 	for k := range n.blaps() {
@@ -225,15 +236,15 @@ func (n *Nucleo) guardaPista(t *Tracados) {
 	}
 }
 
-// jaAndou diz se há volta do piloto com aquele carro em alguma pista daquele comprimento
-func (n *Nucleo) jaAndou(e naEspera, cliente string) bool {
+// pistasPara lista as pistas daquele comprimento em que o piloto já andou com aquele carro
+func (n *Nucleo) pistasPara(e naEspera, cliente string) (l string) {
 	arqs, _ := filepath.Glob(filepath.Join(n.pastaPistas(), fmt.Sprintf("%s_*_%d.json", cliente, e.CarroID)))
 	for _, arq := range arqs {
 		if t, err := leTracados(arq); err == nil && math.Abs(t.Comp/e.Comp-1) < .02 {
-			return true
+			l += fmt.Sprint(t.PistaID, " ")
 		}
 	}
-	return false
+	return
 }
 
 // pistaDe acha, entre as pistas em que o piloto já andou com o mesmo carro, a que combina com a volta
@@ -292,6 +303,9 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 	if !n.buscaReferencia() {
 		return false
 	}
+	if n.adiada = n.naPista(); n.adiada {
+		return false
+	}
 	r := n.leReferencias()
 	vistos, esperas, nova, achadas := map[string]string{}, map[string]naEspera{}, map[string]int{}, []achada{}
 	todos := n.blaps()
@@ -303,13 +317,19 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 			vistos[k] = v
 			continue
 		}
-		if e, ok := r.Esperas[k]; ok && !n.jaAndou(e, m.IRacing) {
+		if e, ok := r.Esperas[k]; ok && n.pistasPara(e, m.IRacing) == e.Pistas {
 			vistos[k], esperas[k] = esperandoVolta, e
 			continue
 		}
 		// O iRacing põe o número da conta no nome das voltas que guarda: as do próprio chefe nem são abertas
 		if strings.HasPrefix(k, "lapfiles") && strings.HasPrefix(filepath.Base(arq), m.IRacing+"_") {
 			vistos[k] = doProprio
+			continue
+		}
+		if n.adiada = n.adiada || n.naPista(); n.adiada { // entrou na pista no meio da busca: o resto fica para depois
+			if e, ok := r.Esperas[k]; ok {
+				vistos[k], esperas[k] = esperandoVolta, e
+			}
 			continue
 		}
 		bruto, err := os.ReadFile(arq)
@@ -320,7 +340,7 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 		b, err := leBlap(bruto)
 		if err != nil {
 			vistos[k] = "não reconhecido"
-			log.Print("referência: um .blap não foi reconhecido")
+			log.Printf("referência: um .blap de %d bytes em %s não foi reconhecido", len(bruto), filepath.Dir(k)) // sem o nome, que traz a conta de alguém
 			continue
 		}
 		if b.Cliente == 0 && strings.HasPrefix(k, "lapfiles") { // pode ser uma volta do próprio chefe
@@ -333,7 +353,9 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 		}
 		t := n.pistaDe(b, m.IRacing)
 		if t == nil {
-			vistos[k], esperas[k] = esperandoVolta, naEspera{b.CarroID, b.Comp}
+			e := naEspera{CarroID: b.CarroID, Comp: b.Comp}
+			e.Pistas = n.pistasPara(e, m.IRacing)
+			vistos[k], esperas[k] = esperandoVolta, e
 			continue
 		}
 		var mexido time.Time
@@ -345,6 +367,9 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 		a := achada{k: k, soma: fmt.Sprintf("%x", sha256.Sum256(bruto)), nome: fmt.Sprintf("Referência %d T%d, semana %d", ano, temp, semana), ordem: ano*1000 + temp*100 + semana, b: b, t: t}
 		achadas = append(achadas, a)
 		nova[pistaECarro(t)] = max(nova[pistaECarro(t)], a.ordem, r.Novas[pistaECarro(t)])
+	}
+	if n.adiada { // sem ver todas, não dá para saber qual é a semana mais nova
+		achadas = nil
 	}
 	for _, a := range achadas {
 		p := pistaECarro(a.t)

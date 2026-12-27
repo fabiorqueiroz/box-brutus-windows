@@ -180,6 +180,13 @@ func TestReferencias(t *testing.T) {
 		t.Fatal("enviou para a pista errada")
 	}
 	pista(11, 4010, ritmo)
+	n.guiou = time.Now()
+	if n.TemReferenciaNova() || n.enviaReferencias(m) || tentativas != 0 {
+		t.Fatal("procurou referência com o piloto na pista")
+	}
+	if n.guiou = (time.Time{}); !n.TemReferenciaNova() {
+		t.Fatal("esqueceu a busca adiada")
+	}
 	if n.enviaReferencias(m) || tentativas != 1 || len(banco) != 1 {
 		t.Fatal(tentativas, banco)
 	}
