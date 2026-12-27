@@ -112,7 +112,7 @@ type Rating struct {
 // anota guarda o iRating uma vez por sessão online de pista. Oval e terra têm outro iRating.
 func (n *Nucleo) anota() {
 	in := n.info
-	if in.SubSessao == 0 || in.IRating < 1 || in.IRating > 15000 || in.Carro == "" || !dePista(in.Categoria) {
+	if in.SubSessao == 0 || in.IRating <= 1 || in.IRating > 15000 || in.Carro == "" || !dePista(in.Categoria) {
 		return
 	}
 	if r := n.rating; r != nil && r.SubSessao == in.SubSessao && r.Cliente == in.Cliente && r.IR == in.IRating {

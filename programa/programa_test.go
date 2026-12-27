@@ -143,7 +143,6 @@ func TestVoltasRuins(t *testing.T) {
 				a.Pos = f - .4
 			}
 		},
-		"fora do carro": func(f float64, a *Amostra) { a.Pilotando = f < .5 || f > .6 },
 		"abastecida": func(f float64, a *Amostra) {
 			if f == .5 {
 				a.Litros += 20
@@ -158,6 +157,18 @@ func TestVoltasRuins(t *testing.T) {
 		if len(p.out) != 1 || limpas(p) != 0 {
 			t.Errorf("%s: %+v", nome, p.out)
 		}
+	}
+	// Prova de equipe: o colega assume no meio de uma volta, anda duas e devolve o carro no meio de outra
+	q := nova()
+	q.volta(100, 3, nil)
+	q.volta(100, 3, func(f float64, a *Amostra) { a.Pilotando = f < .5 })
+	q.volta(100, 3, nil)
+	q.volta(100, 3, nil)
+	q.volta(100, 3, func(f float64, a *Amostra) { a.Pilotando = f > .5 })
+	q.volta(101, 3, nil)
+	q.volta(20, 1, nil)
+	if len(q.out) != 2 || limpas(q) != 2 {
+		t.Errorf("voltas de colega: %+v", q.out)
 	}
 	// Tempo oficial inválido (-1) ou repetido da volta anterior
 	p := nova()

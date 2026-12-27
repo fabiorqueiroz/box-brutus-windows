@@ -27,7 +27,7 @@ Antes de instalar, o programa explica o que lê, o que envia e o que guarda, e s
 
 ## Desenvolver
 
-`go test ./...` confere os cálculos. `./montar.sh 1.0.0` gera o programa. `go run ./simulador` finge ser o iRacing, no Windows, para testar sem o simulador.
+`go test ./...` confere os cálculos. `./montar.sh 1.0.0` gera o programa. `GRAVACOES=pasta go test -run Gravacoes -v .` passa telemetrias de verdade (`pasta/telemetry/*.ibt`) pelo programa inteiro; esses arquivos trazem nomes de outros pilotos e não vão para o repositório. `go run ./simulador` finge ser o iRacing, no Windows, para testar sem o simulador.
 
 ### Publicar uma versão
 

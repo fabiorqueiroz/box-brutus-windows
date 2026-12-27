@@ -30,6 +30,7 @@ type Coletor struct {
 	tem     bool
 	aberta  bool // há uma volta em andamento cujo começo foi visto
 	suja    bool
+	fora    bool // o piloto não estava no carro em parte da volta
 	t0, l0  float64
 	inc0    int
 	seq     int
@@ -67,11 +68,15 @@ func (c *Coletor) Le(a Amostra) *Volta {
 		c.seq++
 	}
 	c.noBox = a.Box
+	if !a.Pilotando {
+		c.fora = true
+	}
 	if !a.Pilotando || a.Box || a.T-p.T > 2 || a.Litros > p.Litros+0.05 {
 		c.suja = true
 	}
 	if a.Voltas > p.Voltas {
-		if c.aberta && a.Voltas == p.Voltas+1 && c.pend == nil {
+		// Em prova de equipe, a volta de um colega ou a da troca de piloto não é minha: não entra nem no tamanho do stint
+		if c.aberta && !c.fora && a.Voltas == p.Voltas+1 && c.pend == nil && a.T-c.t0 > 10 {
 			cond := "dia"
 			if a.Chuva {
 				cond = "chuva"
@@ -82,7 +87,7 @@ func (c *Coletor) Le(a Amostra) *Volta {
 			v.Ok = !c.suja && v.Inc == 0 && v.C > 0
 			c.pend, c.pendFim, c.ult0 = v, a.T, p.Ultima
 		}
-		c.aberta, c.suja = a.Pilotando, !a.Pilotando || a.Box
+		c.aberta, c.suja, c.fora = a.Pilotando, a.Box, false
 		c.t0, c.l0, c.inc0, c.seq0 = a.T, a.Litros, a.Inc, c.seq
 	} else if d := a.Pos - p.Pos; a.T-p.T < 0.5 && (d > 0.1 || d < -0.1 && d > -0.9) {
 		c.suja = true // carro reposicionado (reset ou guincho)
