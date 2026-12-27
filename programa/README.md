@@ -32,7 +32,7 @@ Antes de instalar, o programa explica o que lê, o que envia e o que guarda, e s
 ### Publicar uma versão
 
 1. Mudar a versão em `.github/workflows/programa.yml` e rodar `./montar.sh X.Y.Z`.
-2. Copiar `programa/`, o fluxo e os três arquivos de `public/` que os testes usam (`eventos.js`, `carros.js`, `telemetria.js`) para o repositório público `box-brutus-windows`, e pôr o `BoxBrutus.exe` em uma versão (release) de lá. O plano gratuito do Firebase não aceita programas. Quem montar a mesma versão com o mesmo Go chega à mesma impressão digital.
-3. Rodar `./anunciar.sh X.Y.Z https://endereço/do/arquivo`, que confere o arquivo no ar e escreve `public/programa.json`. Ao entrar no `main`, os PCs dos pilotos se atualizam.
+2. Copiar `programa/`, o fluxo e os três arquivos de `public/` que os testes usam (`eventos.js`, `carros.js`, `telemetria.js`) para o repositório público `box-brutus-windows`, e pôr o `BoxBrutus.exe` em `versoes/X.Y.Z/` de lá, atualizando o link do README. O plano gratuito do Firebase não aceita programas. Quem montar a mesma versão com o mesmo Go chega à mesma impressão digital.
+3. Rodar `./anunciar.sh X.Y.Z https://raw.githubusercontent.com/fabiorqueiroz/box-brutus-windows/main/versoes/X.Y.Z/BoxBrutus.exe`, que confere o arquivo no ar e escreve `public/programa.json`. Ao entrar no `main`, os PCs dos pilotos se atualizam.
 
 `teste-atualizacao.sh` faz a troca de versão de verdade, no Windows, incluindo uma versão quebrada.
