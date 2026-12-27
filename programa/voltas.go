@@ -114,7 +114,17 @@ type Sessao struct {
 	Atualizada time.Time         `json:"atualizada"`
 }
 
-const minVoltas = 3
+// minVoltas é quantas voltas limpas um registro pede. Em pista longa cada volta custa muito tempo, então pede menos.
+// A tela "Curva a curva" do app segue a mesma regra
+func minVoltas(volta float64) int {
+	switch {
+	case volta > 240:
+		return 1
+	case volta > 120:
+		return 2
+	}
+	return 3
+}
 
 type Resumo struct {
 	Cond                                     string
@@ -141,11 +151,12 @@ func (s *Sessao) Resume() []Resumo {
 				boas, ts = append(boas, v), append(ts, v.T)
 			}
 		}
-		if len(boas) < minVoltas {
+		if len(boas) == 0 {
 			continue
 		}
 		sort.Float64s(ts)
-		teto := ts[(len(ts)-1)/2] * 1.07
+		mediana := ts[(len(ts)-1)/2] // com duas voltas, a mais rápida
+		teto := mediana * 1.07
 		for _, v := range boas {
 			if v.T > teto {
 				continue
@@ -160,7 +171,7 @@ func (s *Sessao) Resume() []Resumo {
 			}
 			r.Lista = append(r.Lista, v)
 		}
-		if r.N < minVoltas {
+		if r.N < minVoltas(mediana) {
 			continue
 		}
 		n := float64(r.N)

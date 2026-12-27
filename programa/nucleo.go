@@ -50,21 +50,31 @@ func (n *Nucleo) diz(e string) {
 	n.Avisa(e, t)
 }
 
+func plural(n int, um, varios string) string {
+	if n == 1 {
+		return "1 " + um
+	}
+	return fmt.Sprint(n, " ", varios)
+}
+
 func (n *Nucleo) treino() string {
 	if n.s == nil {
 		return "Nenhum treino ainda"
 	}
-	ok := 0
+	ok, melhor := 0, 0.0
 	for _, v := range n.s.Voltas {
 		if v.Ok {
 			ok++
 		}
+		if v.T > 0 && (melhor == 0 || v.T < melhor) {
+			melhor = v.T
+		}
 	}
 	if r := n.s.Resume(); len(r) > 0 {
 		x := r[len(r)-1]
-		return fmt.Sprintf("%s: %d voltas, média %s, %s L/volta", n.s.Pista, x.N, tempo(x.Volta), strings.Replace(fmt.Sprintf("%.2f", x.Cons), ".", ",", 1))
+		return fmt.Sprintf("%s: %s, média %s, %s L/volta", n.s.Pista, plural(x.N, "volta", "voltas"), tempo(x.Volta), strings.Replace(fmt.Sprintf("%.2f", x.Cons), ".", ",", 1))
 	}
-	return fmt.Sprintf("%s: %d de %d voltas limpas para enviar", n.s.Pista, ok, minVoltas)
+	return fmt.Sprintf("%s: %s, e o envio pede %d", n.s.Pista, plural(ok, "volta limpa", "voltas limpas"), minVoltas(melhor))
 }
 
 // Le trata uma leitura da telemetria

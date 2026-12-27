@@ -253,6 +253,29 @@ func TestResumeSeparaCondicoesETiraLentas(t *testing.T) {
 	}
 }
 
+func TestMinimoDeVoltas(t *testing.T) {
+	for _, c := range []struct {
+		ts   []float64
+		quer int
+	}{
+		{[]float64{104, 104}, 0}, {[]float64{104, 104, 105}, 3}, {[]float64{120, 120}, 0}, // curta: 3
+		{[]float64{138}, 0}, {[]float64{138, 139}, 2}, {[]float64{160, 138}, 0}, {[]float64{160, 138, 139}, 2}, // média: 2
+		{[]float64{495}, 1}, {[]float64{600, 495}, 1}, // longa: 1
+	} {
+		s := Sessao{}
+		for _, x := range c.ts {
+			s.Voltas = append(s.Voltas, Volta{T: x, C: 3, Cond: "dia", Ok: true})
+		}
+		n := 0
+		if r := s.Resume(); len(r) == 1 {
+			n = r[0].N
+		}
+		if n != c.quer {
+			t.Error(c, n)
+		}
+	}
+}
+
 func TestProva(t *testing.T) {
 	js, err := os.ReadFile("../public/eventos.js") // o arquivo de verdade: se o formato mudar, este teste avisa
 	if err != nil {
