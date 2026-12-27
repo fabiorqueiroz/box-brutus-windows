@@ -19,6 +19,6 @@ jobs:
       - run: ./teste-atualizacao.sh
         timeout-minutes: 5
       - run: ./montar.sh 1.3.0
-      - run: sha256sum BoxBrutus.exe
+      - run: cmp BoxBrutus.exe ../versoes/1.3.0/BoxBrutus.exe && sha256sum BoxBrutus.exe # o que está para baixar saiu deste código
       - uses: actions/upload-artifact@v5
         with: { name: BoxBrutus, path: programa/BoxBrutus.exe }
