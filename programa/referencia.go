@@ -123,12 +123,21 @@ func parecida(a, b []float64) float64 {
 
 // Referencias é a memória do que já foi visto, para não reler nem reenviar
 type Referencias struct {
-	Vistos   map[string]string `json:"vistos"`   // arquivo, tamanho e data -> o que se decidiu
-	Enviadas map[string]bool   `json:"enviadas"` // impressão digital do conteúdo. Apagada no app, não volta
-	Novas    map[string]int    `json:"novas"`    // a semana mais nova enviada, por pista e carro
+	Vistos   map[string]string   `json:"vistos"`   // arquivo, tamanho e data -> o que se decidiu
+	Enviadas map[string]bool     `json:"enviadas"` // impressão digital do conteúdo. Apagada no app, não volta
+	Esperas  map[string]naEspera `json:"esperas"`  // dos que esperam uma volta do piloto: evita abrir o arquivo de novo
+	Novas    map[string]int      `json:"novas"`    // a semana mais nova enviada, por pista e carro
 }
 
-const esperandoVolta = "falta uma volta do piloto nesta pista"
+type naEspera struct {
+	CarroID int     `json:"carroId"`
+	Comp    float64 `json:"comp"`
+}
+
+const (
+	esperandoVolta = "falta uma volta do piloto nesta pista"
+	doProprio      = "do próprio piloto"
+)
 
 func (n *Nucleo) arqReferencias() string { return filepath.Join(n.Pasta, "referencias.json") }
 func (n *Nucleo) pastaPistas() string    { return filepath.Join(n.Pasta, "pistas") }
@@ -143,6 +152,9 @@ func (n *Nucleo) leReferencias() *Referencias {
 	}
 	if r.Enviadas == nil {
 		r.Enviadas = map[string]bool{}
+	}
+	if r.Esperas == nil {
+		r.Esperas = map[string]naEspera{}
 	}
 	if r.Novas == nil {
 		r.Novas = map[string]int{}
@@ -213,6 +225,17 @@ func (n *Nucleo) guardaPista(t *Tracados) {
 	}
 }
 
+// jaAndou diz se há volta do piloto com aquele carro em alguma pista daquele comprimento
+func (n *Nucleo) jaAndou(e naEspera, cliente string) bool {
+	arqs, _ := filepath.Glob(filepath.Join(n.pastaPistas(), fmt.Sprintf("%s_*_%d.json", cliente, e.CarroID)))
+	for _, arq := range arqs {
+		if t, err := leTracados(arq); err == nil && math.Abs(t.Comp/e.Comp-1) < .02 {
+			return true
+		}
+	}
+	return false
+}
+
 // pistaDe acha, entre as pistas em que o piloto já andou com o mesmo carro, a que combina com a volta
 func (n *Nucleo) pistaDe(b *Blap, cliente string) (melhor *Tracados) {
 	arqs, _ := filepath.Glob(filepath.Join(n.pastaPistas(), "*.json"))
@@ -270,13 +293,23 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 		return false
 	}
 	r := n.leReferencias()
-	vistos, nova, achadas := map[string]string{}, map[string]int{}, []achada{}
-	for k, arq := range n.blaps() {
+	vistos, esperas, nova, achadas := map[string]string{}, map[string]naEspera{}, map[string]int{}, []achada{}
+	todos := n.blaps()
+	for k, arq := range todos {
 		if !n.buscaReferencia() {
 			return false
 		}
 		if v := r.Vistos[k]; v != "" && v != esperandoVolta {
 			vistos[k] = v
+			continue
+		}
+		if e, ok := r.Esperas[k]; ok && !n.jaAndou(e, m.IRacing) {
+			vistos[k], esperas[k] = esperandoVolta, e
+			continue
+		}
+		// O iRacing põe o número da conta no nome das voltas que guarda: as do próprio chefe nem são abertas
+		if strings.HasPrefix(k, "lapfiles") && strings.HasPrefix(filepath.Base(arq), m.IRacing+"_") {
+			vistos[k] = doProprio
 			continue
 		}
 		bruto, err := os.ReadFile(arq)
@@ -295,12 +328,12 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 			continue
 		}
 		if strconv.Itoa(b.Cliente) == m.IRacing {
-			vistos[k] = "do próprio piloto"
+			vistos[k] = doProprio
 			continue
 		}
 		t := n.pistaDe(b, m.IRacing)
 		if t == nil {
-			vistos[k] = esperandoVolta
+			vistos[k], esperas[k] = esperandoVolta, naEspera{b.CarroID, b.Comp}
 			continue
 		}
 		var mexido time.Time
@@ -330,8 +363,16 @@ func (n *Nucleo) enviaReferencias(m Membro) (falta bool) {
 		}
 		vistos[a.k], r.Enviadas[a.soma], r.Novas[p] = "enviada", true, a.ordem
 	}
-	r.Vistos = vistos
+	r.Vistos, r.Esperas = vistos, esperas
 	n.salvaReferencias(r)
+	conta := map[string]int{}
+	for _, v := range vistos {
+		conta[v]++
+	}
+	if x := fmt.Sprintf("referências: %d arquivos .blap em %s: %v", len(todos), n.IRacing, conta); x != n.contou {
+		n.contou = x
+		log.Print(x)
+	}
 	return falta
 }
 

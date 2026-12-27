@@ -24,3 +24,34 @@
     { id: 'pcc', geo: { lat: 36.567, lon: -79.205, tz: 'America/New_York' }, nome: 'Production Car Challenge', de: '2027-12-10', ate: '2027-12-11', pista: 'Virginia International Raceway', classes: 'Production Car Challenge', dur: 4, volta: 160, km: 6.76, carro: '', logo: '2025/12/iRSE-2026-Production-Car-Challenge.png' }
   ].map(e => ({ ...e, logo: L + e.logo }));
 }
+
+// Endurances de temporada, do PDF oficial "Current iRacing Race Schedule" (2027 Season 1), enviado pelo Fábio em 27/12/2026.
+// Regra do Fábio: só provas em equipe de 4 horas ou mais, e qualquer endurance em Nordschleife.
+// Nesta temporada, só a Global Endurance Tour atende. GT Endurance (3h), IMSA Endurance (2h40) e Production Endurance (2h) ficam de fora,
+// e o PDF não tem endurance em Nordschleife. Uma série nova entra em SERIES, e cada prova dela em uma linha.
+// Uma prova por linha: o programa do Windows lê id, nome e pista daqui.
+// sessoes: [dias depois de 'dia', hora GMT] em que a sessão abre. padrao: qual delas o cadastro sugere.
+// dia: data da semana no PDF. simd: data e hora no simulador, também do PDF. volta (s), km, cons e tanque são estimativas.
+window.TEMPORADA = { nome: 'Temporada 1 de 2027' };
+window.SERIES = {
+  get: { nome: 'Global Endurance', classes: 'GTP e Hypercar, LMP2, GT3', dur: 6, sessoes: [[0, 7], [0, 18], [1, 14]], padrao: 1, carro: 'Porsche 911 GT3 R (992)', inc: [35, 10, 255], obs: 'O iRacing exige pelo menos dois pilotos.' }
+};
+{
+  // Posição e fuso de cada circuito, para o sol e o clima. A chave é o começo do campo pista
+  const E = 'Europe/', A = 'America/', GEO = {
+    'Paul Ricard': [43.251, 5.792, E + 'Paris'], 'Canadian Tire Motorsports Park': [44.054, -78.675, A + 'Toronto'], 'MotorLand Aragón': [41.078, -.206, E + 'Madrid'], 'Enzo e Dino Ferrari': [44.341, 11.713, E + 'Rome'], 'José Carlos Pace': [-23.701, -46.697, A + 'Sao_Paulo'], 'Spa-Francorchamps': [50.437, 5.971, E + 'Brussels'],
+    'Nürburgring': [50.336, 6.947, E + 'Berlin']
+  };
+  const brasilia = t => new Date(t - 108e5).toISOString().slice(0, 10);
+  window.EVENTOS.push(...[
+    { id: 't27s1-get-1', dia: '2026-12-26', nome: 'Global Endurance: Paul Ricard', pista: 'Paul Ricard', simd: '2027-04-01T09:15', volta: 115, km: 5.79 },
+    { id: 't27s1-get-2', dia: '2027-01-09', nome: 'Global Endurance: Canadian Tire', pista: 'Canadian Tire Motorsports Park', simd: '2027-04-01T13:45', volta: 77, km: 3.96 },
+    { id: 't27s1-get-3', dia: '2027-01-23', nome: 'Global Endurance: Aragón', pista: 'MotorLand Aragón, traçado Outer', simd: '2027-04-01T09:35', volta: 105, km: 4.9 },
+    { id: 't27s1-get-4', dia: '2027-02-06', nome: 'Global Endurance: Imola', pista: 'Enzo e Dino Ferrari, Imola', simd: '2027-02-06T12:55', volta: 102, km: 4.91 },
+    { id: 't27s1-get-5', dia: '2027-02-20', nome: 'Global Endurance: Interlagos', pista: 'José Carlos Pace, Interlagos', simd: '2027-03-01T14:15', volta: 94, km: 4.31 },
+    { id: 't27s1-get-6', dia: '2027-03-06', nome: 'Global Endurance: Spa', pista: 'Spa-Francorchamps', simd: '2027-03-06T09:45', volta: 138, km: 7 }
+  ].map(e => {
+    const serie = e.id.split('-')[1], s = window.SERIES[serie], g = GEO[e.pista.split(',')[0]], sessoes = s.sessoes.map(([d, h]) => Date.parse(e.dia + 'T00:00Z') + (d * 24 + h) * 36e5);
+    return { ...e, tipo: 'temporada', serie, serieNome: s.nome, classes: s.classes, dur: s.dur, carro: s.carro, inc: s.inc, obs: s.obs, tanque: s.tanque, ...(s.cons ? { cons: +(e.km * s.cons).toFixed(2) } : {}), padrao: s.padrao, sessoes, de: brasilia(sessoes[0]), ate: brasilia(sessoes.at(-1)), geo: g && { lat: g[0], lon: g[1], tz: g[2] } };
+  }).sort((a, b) => a.sessoes[0] - b.sessoes[0]));
+}

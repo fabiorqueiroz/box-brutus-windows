@@ -33,6 +33,7 @@ type Nucleo struct {
 	acorda  chan struct{}
 
 	tracouEm time.Time // último envio de traçado
+	contou   string    // último resumo das referências no registro
 }
 
 func (n *Nucleo) diz(e string) {

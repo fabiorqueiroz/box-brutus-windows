@@ -146,6 +146,7 @@ func TestReferencias(t *testing.T) {
 	poe("setups/porsche/2026/Season 3/Week 4/pista/777_porsche (2).blap", fazBlap(777, 169, 4000, ritmo))
 	poe("setups/porsche/2025/Season 4/Week 12/pista/777_porsche.blap", fazBlap(777, 169, 4004, ritmo))
 	poe("lapfiles/daytona/minha.blap", fazBlap(12345, 169, 4000, ritmo))
+	poe("lapfiles/daytona/12345_porsche.blap", []byte("nem é aberto"))
 	poe("lapfiles/daytona/anonima.blap", fazBlap(0, 169, 4000, ritmo))
 	poe("setups/outro carro.blap", fazBlap(777, 5, 4000, ritmo))
 	poe("setups/quebrada.BLAP", []byte("BLAP"))
@@ -169,6 +170,9 @@ func TestReferencias(t *testing.T) {
 	n.LigaTracado(true)
 	if !n.TemReferenciaNova() || n.enviaReferencias(m) || tentativas != 0 || n.TemReferenciaNova() {
 		t.Fatal("sem uma volta do chefe na pista, devia só esperar")
+	}
+	if r := n.leReferencias(); len(r.Esperas) != 3 || r.Vistos[esperaDe(r, "12345_porsche")] != doProprio {
+		t.Fatal(r)
 	}
 	pista(10, 4000, outro) // mesmo comprimento, outro desenho
 	pista(12, 5000, ritmo) // mesmo desenho, outro comprimento
@@ -236,4 +240,13 @@ func TestEpoca(t *testing.T) {
 			t.Error(c, a, b, s)
 		}
 	}
+}
+
+func esperaDe(r *Referencias, nome string) string {
+	for k := range r.Vistos {
+		if strings.Contains(k, nome) {
+			return k
+		}
+	}
+	return ""
 }

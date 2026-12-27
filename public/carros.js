@@ -17,5 +17,7 @@ window.CARROS = [
   { id: 'petit', classes: [['GTP e Hypercar', ['Acura ARX-06 GTP', 'Aston Martin Valkyrie AMR-LMH', 'BMW M Hybrid V8', 'Cadillac V-Series.R GTP', 'Ferrari 499P', 'Porsche 963 GTP']], ['LMP2', ['Dallara P217']], ['GT3', ['Acura NSX GT3 EVO 22', 'Aston Martin Vantage GT3 EVO', 'BMW M4 GT3 EVO', 'Chevrolet Corvette Z06 GT3.R', 'Ferrari 296 GT3', 'Ford Mustang GT3', 'Lamborghini Temerario GT3', 'McLaren 720S GT3 EVO', 'Mercedes-AMG GT3 2020', 'Porsche 911 GT3 R (992)']]] },
   { id: 'bathurst1000', classes: [['Supercars', ['Supercars Chevrolet Camaro Gen 3', 'Supercars Ford Mustang Gen 3']]] },
   { id: 'cup992', classes: [['Porsche Cup', ['Porsche 911 Cup (992.2)']]] },
-  { id: 'pcc', classes: [['Production', ['BMW M2 CS Racing', 'Mazda MX-5 Cup', 'Renault Clio R.S. V', 'Toyota GR86']]] }
+  { id: 'pcc', classes: [['Production', ['BMW M2 CS Racing', 'Mazda MX-5 Cup', 'Renault Clio R.S. V', 'Toyota GR86']]] },
+  // Séries de temporada, do PDF oficial de 2027 Season 1
+  { id: 'get', classes: [['GTP e Hypercar', ['Acura ARX-06 GTP', 'Aston Martin Valkyrie AMR-LMH', 'BMW M Hybrid V8', 'Cadillac V-Series.R GTP', 'Ferrari 499P', 'Porsche 963 GTP']], ['LMP2', ['Dallara P217']], ['GT3', ['Acura NSX GT3 EVO 22', 'Aston Martin Vantage GT3 EVO', 'BMW M4 GT3 EVO', 'Chevrolet Corvette Z06 GT3.R', 'Ferrari 296 GT3', 'Ford Mustang GT3', 'Lamborghini Temerario GT3', 'McLaren 720S GT3 EVO', 'Mercedes-AMG GT3 2020', 'Porsche 911 GT3 R (992)']]] }
 ];
