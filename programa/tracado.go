@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Traçado da volta, para a tela Performance do app: velocidade, freio, acelerador, marcha e volante a cada 10 m.
+// Traçado da volta, para a tela Curva a curva do app: velocidade, freio, acelerador, marcha e volante a cada 10 m.
 // Só funciona se o piloto disser sim, que vale também para a volta de referência (referencia.go). O formato é o mesmo de public/telemetria.js.
 
 const (
@@ -24,7 +24,7 @@ const (
 	alfabeto      = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 )
 
-const perguntaTracado = `O app da equipe tem uma tela, a Performance, que mostra em que curvas você perde tempo e o que tentar.
+const perguntaTracado = `O app da equipe tem uma tela, Curva a curva, no menu Treinar, que mostra em que curvas você perde tempo e o que tentar.
 
 Com o seu sim, o programa lê do iRacing e envia sozinho o traçado das suas voltas limpas: velocidade, freio, acelerador, marcha, volante e direção do carro, a cada 10 metros. Não precisa de Alt+L nem de enviar arquivo.
 

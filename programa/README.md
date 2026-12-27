@@ -14,7 +14,7 @@ Fica no ícone da Brutus, perto do relógio. Quando o piloto anda no iRacing, me
 - A prova é escolhida pela pista, pelo tempo de volta e pelo carro, que pode ser o da prova ou qualquer um dos que o evento aceita (`public/carros.js`). Com dois carros da equipe no mesmo evento, usa uma das provas, e o app soma para as duas. Na dúvida, vai sem prova e o piloto liga no app.
 - iRating: em sessão online com um desses carros, atualiza `ir` e `irEm` do próprio piloto. O dos outros é ignorado. Vale o número que o iRacing informou ao entrar na sessão.
 - Volta de referência: só na conta do chefe e com o mesmo sim do traçado, olha `setups` e `lapfiles`, em `Documentos\iRacing`, a cada 2 minutos. Um `.blap` de outra conta do iRacing, com carro, comprimento e desenho de velocidade iguais aos de uma volta dele, entra em `referencias` visível só para ele, que decide no app se mostra ao time. De cada pista e carro vai só a semana mais nova, pelas pastas do pacote (`2026/Season 4/Week 1`) ou pela data do arquivo. As voltas do próprio chefe ficam de fora. Nas outras contas as pastas nem são abertas.
-- Traçado (tela Performance do app): só com o sim do piloto, em pergunta à parte, e com liga e desliga no menu. Usa o mesmo formato de `public/telemetria.js`; um teste compara os dois.
+- Traçado (tela Curva a curva do app): só com o sim do piloto, em pergunta à parte, e com liga e desliga no menu. Usa o mesmo formato de `public/telemetria.js`; um teste compara os dois.
 - Sem internet, os treinos ficam no PC e seguem depois.
 
 ## Permissões
