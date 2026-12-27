@@ -4,7 +4,7 @@ Programa que fica ao lado do relógio do Windows, mede os seus treinos no iRacin
 
 ## Instalar
 
-1. Baixe o `BoxBrutus.exe` em [Releases](https://github.com/fabiorqueiroz/box-brutus-windows/releases).
+1. [Baixe o BoxBrutus.exe](https://github.com/fabiorqueiroz/box-brutus-windows/raw/main/versoes/1.3.0/BoxBrutus.exe), versão 1.3.0.
 2. Abra o arquivo. O Windows pode avisar que não conhece o programa, porque ele não tem assinatura digital paga. Escolha **Mais informações** e **Executar assim mesmo**.
 3. Leia o que ele lê e envia, aceite e ligue a sua conta na página que abrir.
 
@@ -22,7 +22,8 @@ A lista completa está em [`programa/transparencia.html`](programa/transparencia
 
 ## Conferir
 
-O código está em [`programa/`](programa). Com o mesmo Go da versão publicada, `./montar.sh X.Y.Z` gera um arquivo idêntico ao da Release. Compare a impressão digital:
+O código está em [`programa/`](programa). A versão 1.3.0 foi montada com Go 1.27.5. Dentro dessa pasta, `./montar.sh 1.3.0` gera um arquivo idêntico ao de [`versoes/`](versoes). A impressão digital dele é
+`6c4fb726fd942ee647aa17093bafefdda3ba14138627c762e8cf0b9181b0e958`. Para ver a do arquivo que você baixou:
 
 ```
 certutil -hashfile BoxBrutus.exe SHA256
