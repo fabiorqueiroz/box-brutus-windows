@@ -123,7 +123,9 @@ func (t *Telemetria) Amostra() Amostra {
 type Info struct {
 	SubSessao, PistaID, CarroID, Cliente int
 	Pista, Config, Carro, Categoria      string
+	Modo                                 string  // "full" ao pilotar; outro valor ao rever uma gravação
 	IRating                              int     // só do próprio piloto
+	Carteira                             string  // idem, como "B 4.73"
 	Tanque, Comp                         float64 // litros e metros da pista
 	Tipos                                map[int]string
 }
@@ -178,12 +180,18 @@ func leInfo(texto string) Info {
 			in.Pista = v
 		case "Category":
 			in.Categoria = v
+		case "SimMode":
+			in.Modo = v
 		case "UserID":
 			quem = i
 		case "IRating":
 			// Em prova de equipe, quem está no carro pode ser um colega: vale o ID da pessoa, não o carro
 			if quem != 0 && quem == in.Cliente {
 				in.IRating = i
+			}
+		case "LicString":
+			if quem != 0 && quem == in.Cliente {
+				in.Carteira = v
 			}
 		case "TrackConfigName":
 			in.Config = v

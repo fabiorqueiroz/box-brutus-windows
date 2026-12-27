@@ -87,8 +87,8 @@ func TestGravacoes(t *testing.T) {
 			n.Le(tl)
 		}
 		in := n.info
-		t.Logf("== %s\n%d leituras, %d saltos, box %d, noite %d, chuva %d; pista %q %q id %d, %.0f m; carro %q id %d; categoria %q, iRating lido %v, tanque %.1f, tipos %v",
-			filepath.Base(arq), leituras, seg, box, noite, chuva, in.Pista, in.Config, in.PistaID, in.Comp, in.Carro, in.CarroID, in.Categoria, in.IRating > 0, in.Tanque, in.Tipos)
+		t.Logf("== %s\n%d leituras, %d saltos, box %d, noite %d, chuva %d; pista %q %q id %d, %.0f m; carro %q id %d; categoria %q, iRating lido %v, carteira %q, anotado %v, tanque %.1f, tipos %v",
+			filepath.Base(arq), leituras, seg, box, noite, chuva, in.Pista, in.Config, in.PistaID, in.Comp, in.Carro, in.CarroID, in.Categoria, in.IRating > 0, in.Carteira, n.rating, in.Tanque, in.Tipos)
 		if n.s == nil {
 			t.Log("nenhuma volta")
 			continue

@@ -4,7 +4,7 @@ Programa que fica ao lado do relógio do Windows, mede os seus treinos no iRacin
 
 ## Instalar
 
-1. [Baixe o BoxBrutus.exe](https://github.com/fabiorqueiroz/box-brutus-windows/raw/main/versoes/1.3.3/BoxBrutus.exe), versão 1.3.3.
+1. [Baixe o BoxBrutus.exe](https://github.com/fabiorqueiroz/box-brutus-windows/raw/main/versoes/1.4.0/BoxBrutus.exe), versão 1.4.0.
 2. Abra o arquivo. O Windows pode avisar que não conhece o programa, porque ele não tem assinatura digital paga. Escolha **Mais informações** e **Executar assim mesmo**.
 3. Leia o que ele lê e envia, aceite e ligue a sua conta na página que abrir.
 
@@ -13,7 +13,7 @@ Não pede administrador. Depois ele se atualiza sozinho. Para remover: Configura
 ## O que ele lê e envia
 
 - Lê a telemetria que o próprio iRacing libera no PC. Não lê teclado, tela, microfone, arquivos pessoais nem outros programas, e não usa a senha do iRacing.
-- Envia só ao app da equipe, com a sua conta: tempos, consumo, clima, pista, carro e iRating.
+- Envia só ao app da equipe, com a sua conta: tempos, consumo, clima, pista, carro, iRating e carteira.
 - O traçado das voltas (velocidade, freio, acelerador, marcha, volante) só vai se você disser sim em uma pergunta à parte, e só você o vê, até liberar aos colegas.
 - Só na conta do chefe da equipe, com esse mesmo sim, ele também procura voltas de referência (`.blap`) nas pastas `setups` e `lapfiles` do iRacing.
 - **Ver o último envio**, no menu, mostra o que saiu do seu PC.
@@ -22,8 +22,8 @@ A lista completa está em [`programa/transparencia.html`](programa/transparencia
 
 ## Conferir
 
-O código está em [`programa/`](programa). A versão 1.3.3 foi montada com Go 1.27.5. Dentro dessa pasta, `./montar.sh 1.3.3` gera um arquivo idêntico ao de [`versoes/`](versoes). A impressão digital dele é
-`dacf1f70beddaec715bceec7b407507024ec14292bf8a2c25c4b694be0f76b11`. Para ver a do arquivo que você baixou:
+O código está em [`programa/`](programa). A versão 1.4.0 foi montada com Go 1.27.5. Dentro dessa pasta, `./montar.sh 1.4.0` gera um arquivo idêntico ao de [`versoes/`](versoes). A impressão digital dele é
+`0e278b1d44be675acd29199037875bb6baf24fe3a7334f33115433b6b1b3851f`. Para ver a do arquivo que você baixou:
 
 ```
 certutil -hashfile BoxBrutus.exe SHA256

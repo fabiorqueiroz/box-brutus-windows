@@ -244,18 +244,47 @@ func (n *Nuvem) Provas() ([]Prova, error) {
 	}
 }
 
-// GravaIRating atualiza o iRating do próprio piloto, se o do app não for mais recente. Não cria piloto nem mexe em outro campo.
-func (n *Nuvem) GravaIRating(piloto string, ir int, em int64) error {
+// camposRating são os números do piloto, com a data da leitura
+func camposRating(r *Rating) map[string]any {
+	d := map[string]any{"ir": r.IR, "irEm": r.Em}
+	if r.Carteira != "" {
+		d["lic"], d["licEm"] = r.Carteira, r.Em
+	}
+	return d
+}
+
+// GravaRating atualiza o iRating e a carteira do próprio piloto. Fica de fora o que o app já tem mais recente, como um
+// iRating digitado depois da leitura. Não cria piloto nem mexe em outro campo.
+func (n *Nuvem) GravaRating(piloto string, r *Rating) error {
 	doc := "pilotos/" + url.PathEscape(piloto)
-	d, err := n.banco("GET", doc, nil)
+	atual, err := n.banco("GET", doc, nil)
 	if err != nil {
 		return err
 	}
-	if numero(d, "irEm") >= float64(em) {
+	d := camposRating(r)
+	for k, em := range map[string]string{"ir": "irEm", "lic": "licEm"} {
+		if numero(atual, em) >= float64(r.Em) {
+			delete(d, k)
+			delete(d, em)
+		}
+	}
+	if len(d) == 0 {
 		return nil
 	}
-	_, err = n.banco("PATCH", doc+"?currentDocument.exists=true&updateMask.fieldPaths=ir&updateMask.fieldPaths=irEm",
-		map[string]any{"ir": ir, "irEm": em})
+	grava := func() error {
+		q := url.Values{"currentDocument.exists": {"true"}}
+		for k := range d {
+			q.Add("updateMask.fieldPaths", k)
+		}
+		_, err := n.banco("PATCH", doc+"?"+q.Encode(), d)
+		return err
+	}
+	err = grava()
+	if _, tem := d["lic"]; err == errNegado && tem && d["ir"] != nil { // as regras do app podem ainda não aceitar a carteira
+		delete(d, "lic")
+		delete(d, "licEm")
+		err = grava()
+	}
 	return err
 }
 

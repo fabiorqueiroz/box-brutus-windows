@@ -25,6 +25,7 @@ WeekendInfo:
  TrackConfigName: Road Course
  SubSessionID: 70000001
  Category: SportsCar
+ SimMode: full
 SessionInfo:
  Sessions:
  - SessionNum: 0
@@ -39,12 +40,14 @@ DriverInfo:
    UserName: Outro: Piloto
    UserID: 999
    IRating: 9999
+   LicString: A 4.99
    CarID: 5
    CarScreenName: Outro Carro
  - CarIdx: 1
    UserName: Teste
    UserID: 12345
    IRating: 2875
+   LicString: B 4.73
    CarID: 169
    CarScreenName: Porsche 911 GT3 R (992)
 ...

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -19,30 +20,87 @@ const texto1 = "---\nWeekendInfo:\n TrackID: 192\n TrackDisplayName: Daytona Int
 
 func TestIRating(t *testing.T) {
 	// Prova de equipe: um colega está no meu carro e eu apareço em outra linha
-	y := "WeekendInfo:\n SubSessionID: 7\n Category: Road\nDriverInfo:\n DriverCarIdx: 1\n DriverUserID: 12345\n Drivers:\n - CarIdx: 1\n   UserID: 999\n   CarScreenName: Porsche 911 GT3 R (992)\n   IRating: 5000\n"
-	if i := leInfo(y); i.IRating != 0 {
-		t.Fatal("pegou o iRating do colega")
+	y := "WeekendInfo:\n SubSessionID: 7\n Category: SportsCar\n SimMode: full\nDriverInfo:\n DriverCarIdx: 1\n DriverUserID: 12345\n Drivers:\n - CarIdx: 1\n   UserID: 999\n   CarScreenName: Porsche 911 GT3 R (992)\n   IRating: 5000\n   LicString: A 3.10\n"
+	if i := leInfo(y); i.IRating != 0 || i.Carteira != "" {
+		t.Fatal("pegou os números do colega")
 	}
-	i := leInfo(y + " - CarIdx: 1\n   UserID: 12345\n   IRating: 2875\n - CarIdx: 3\n   UserID: 5\n   IRating: 8000\n")
-	if i.IRating != 2875 || i.Categoria != "Road" {
+	i := leInfo(y + " - CarIdx: 1\n   UserID: 12345\n   IRating: 2875\n   LicString: B 4.73\n - CarIdx: 3\n   UserID: 5\n   IRating: 8000\n   LicString: A 4.99\n")
+	if i.IRating != 2875 || i.Carteira != "B 4.73" || i.Categoria != "SportsCar" || i.Modo != "full" {
 		t.Fatalf("%+v", i)
 	}
-	n := &Nucleo{acorda: make(chan struct{}, 1), info: i}
-	n.anota()
+	novo := func(muda func(*Info)) *Nucleo {
+		n := &Nucleo{acorda: make(chan struct{}, 1), info: i}
+		if muda != nil {
+			muda(&n.info)
+		}
+		return n
+	}
+	pista := Amostra{Pilotando: true}
+	n := novo(nil)
+	if n.anota(Amostra{}); n.rating != nil {
+		t.Fatal("anotou antes de entrar na pista")
+	}
+	n.anota(pista)
 	r := n.rating
-	n.anota()
-	if r == nil || r.IR != 2875 || n.rating != r {
+	n.anota(pista)
+	if r == nil || r.IR != 2875 || r.Carteira != "B 4.73" || n.rating != r {
 		t.Fatal(r)
 	}
-	for _, muda := range []func(*Info){func(i *Info) { i.Categoria = "Oval" }, func(i *Info) { i.Categoria = "FormulaCar" }, func(i *Info) { i.SubSessao = 0 }, func(i *Info) { i.IRating = 0 }} {
-		n := &Nucleo{acorda: make(chan struct{}, 1), info: i}
-		muda(&n.info)
-		if n.anota(); n.rating != nil {
-			t.Errorf("não devia anotar: %+v", n.info)
+	for nome, muda := range map[string]func(*Info){
+		"oval": func(i *Info) { i.Categoria = "Oval" }, "fórmula": func(i *Info) { i.Categoria = "FormulaCar" },
+		"offline":       func(i *Info) { i.SubSessao, i.IRating, i.Carteira, i.Categoria = 0, 1, "R 0.01", "Road" },
+		"sem subsessão": func(i *Info) { i.SubSessao = 0 }, "gravação": func(i *Info) { i.Modo = "replay" }, "sem iRating": func(i *Info) { i.IRating = 0 },
+	} {
+		n := novo(muda)
+		if n.anota(pista); n.rating != nil {
+			t.Errorf("não devia anotar: %s", nome)
 		}
 	}
-	if !mesmoCarro("Porsche 911 GT3 R (992)", "Porsche 911 GT3 R (992)") || mesmoCarro("Porsche 911 GT3 R (992)", "Dallara F3") || mesmoCarro("", "Dallara F3") {
-		t.Error("carro")
+	n = novo(func(i *Info) { i.Carteira = "estranha" })
+	if n.anota(pista); n.rating == nil || n.rating.Carteira != "" {
+		t.Error("carteira em formato desconhecido deveria ficar de fora, sem perder o iRating")
+	}
+}
+
+func TestGravaRating(t *testing.T) {
+	recusa, atual, foi := false, `{}`, []string{}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/token") {
+			w.Write([]byte(`{"id_token":"i","refresh_token":"r","user_id":"u1","expires_in":"3600"}`))
+			return
+		}
+		if r.Method == "GET" {
+			w.Write([]byte(atual))
+			return
+		}
+		ks := r.URL.Query()["updateMask.fieldPaths"]
+		sort.Strings(ks)
+		if recusa && len(ks) != 2 {
+			w.WriteHeader(403)
+			return
+		}
+		foi = append(foi, strings.Join(ks, "+"))
+		w.Write([]byte(`{}`))
+	}))
+	defer s.Close()
+	velho := [3]string{enderecoToken, enderecoBanco, chaveFixa}
+	defer func() { enderecoToken, enderecoBanco, chaveFixa = velho[0], velho[1], velho[2] }()
+	enderecoToken, enderecoBanco, chaveFixa = s.URL, s.URL, "k"
+	n, r := novaNuvem("r"), &Rating{IR: 2268, Carteira: "B 4.73", Em: 100}
+	grava := func() {
+		if err := n.GravaRating("p1", r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	grava()
+	atual = `{"fields":{"irEm":{"integerValue":"200"},"licEm":{"integerValue":"50"}}}` // iRating digitado depois da leitura
+	grava()
+	atual = `{"fields":{"irEm":{"integerValue":"200"},"licEm":{"integerValue":"100"}}}`
+	grava()
+	atual, recusa = `{}`, true // regras antigas
+	grava()
+	if g := strings.Join(foi, " "); g != "ir+irEm+lic+licEm lic+licEm ir+irEm" {
+		t.Fatal(g)
 	}
 }
 
@@ -391,8 +449,9 @@ func TestTransparencia(t *testing.T) {
 	for k := range referencia(b, &Tracados{Comp: 4000}, "u", "x") {
 		cita(k)
 	}
-	cita("ir")
-	cita("irEm")
+	for k := range camposRating(&Rating{Carteira: "x"}) {
+		cita(k)
+	}
 	var fonte string
 	for _, arq := range []string{"irsdk.go", "nuvem.go", "nucleo.go", "ligar.go", "atualiza.go", "tracado.go", "referencia.go"} {
 		b, err := os.ReadFile(arq)

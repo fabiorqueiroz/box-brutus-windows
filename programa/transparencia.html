@@ -10,7 +10,7 @@
 <li>Sessão e volta: <code>SessionUniqueID</code>, <code>SessionNum</code>, <code>SessionTime</code>, <code>LapCompleted</code>, <code>LapLastLapTime</code>, <code>LapDistPct</code></li>
 <li>Carro: <code>IsOnTrack</code>, <code>OnPitRoad</code>, <code>FuelLevel</code>, <code>PlayerCarMyIncidentCount</code></li>
 <li>Pista e tempo: <code>TrackTempCrew</code> (ou <code>TrackTemp</code>), <code>AirTemp</code>, <code>SolarAltitude</code>, <code>WeatherDeclaredWet</code>, <code>TrackWetness</code></li>
-<li>Texto da sessão: pista, traçado, categoria, tipo da sessão, número da subsessão, carro, tanque permitido, seu ID do iRacing e seu iRating</li>
+<li>Texto da sessão: pista, traçado, categoria, tipo da sessão, número da subsessão, carro, tanque permitido, modo do simulador, seu ID do iRacing, seu iRating e sua carteira</li>
 </ul>
 <p>O texto da sessão também traz os outros participantes. O programa passa por essas linhas para achar a sua e não guarda nem envia nada dos outros.</p>
 
@@ -23,7 +23,7 @@
 <li>Combustível e temperatura: <code>cons</code>, <code>tanque</code>, <code>tpista</code>, <code>tar</code></li>
 <li><code>vs</code>: o tempo e o consumo de cada volta limpa, até 400</li>
 </ul>
-<p>Em sessões online de pista, também o seu iRating (<code>ir</code>) e a data dele (<code>irEm</code>), no seu cadastro de piloto.</p>
+<p>Quando você entra na pista em uma sessão online de Sports Car, também o seu iRating (<code>ir</code>), a sua carteira (<code>lic</code>, como "B 4.73") e a data da leitura (<code>irEm</code> e <code>licEm</code>), no seu cadastro de piloto. Em sessões offline, nenhum dos dois é enviado.</p>
 <p>Os pilotos aprovados pela equipe veem esses dados no app. Para conferir o que saiu daqui, abra <b>Ver o último envio</b> no menu do programa.</p>
 
 <h2>O traçado das voltas, só se você quiser</h2>
@@ -48,7 +48,7 @@
 <h2>Com quem ele fala</h2>
 <ul>
 <li><code>brutus-racing.web.app</code>: o app da equipe. O programa busca a lista de eventos e de carros, a configuração pública e o aviso de versão nova.</li>
-<li><code>firestore.googleapis.com</code>: o banco de dados do app. Recebe os envios acima. O programa também lê ali o seu cadastro no app, o seu iRating gravado e as provas.</li>
+<li><code>firestore.googleapis.com</code>: o banco de dados do app. Recebe os envios acima. O programa também lê ali o seu cadastro no app, o seu iRating e a sua carteira gravados e as provas.</li>
 <li><code>securetoken.googleapis.com</code>: o Google confirma que a conta é sua.</li>
 <li>O endereço indicado no aviso de versão nova, só para baixar a atualização.</li>
 </ul>

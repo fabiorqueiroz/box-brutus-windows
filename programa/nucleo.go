@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -74,7 +75,7 @@ func (n *Nucleo) Le(t *Telemetria) {
 	if chave != n.chaveS {
 		n.chaveS, n.s = chave, nil
 	}
-	n.anota()
+	n.anota(a)
 	if n.tracar {
 		n.tr.Le(a, t.Ponto())
 	}
@@ -101,57 +102,56 @@ func (n *Nucleo) Le(t *Telemetria) {
 	}
 }
 
-// Rating é o iRating do próprio piloto numa sessão
+// Rating é o iRating e a carteira de Sports Car do próprio piloto numa sessão
 type Rating struct {
 	IR, Cliente, SubSessao int
-	Carro                  string
+	Carteira               string // vazia se o iRacing não informou
 	Em                     int64
-	visto                  bool // já enviado ou recusado
+	visto                  bool // já enviado
 }
 
-// anota guarda o iRating uma vez por sessão online de pista. Oval e terra têm outro iRating.
-func (n *Nucleo) anota() {
+var formatoCarteira = regexp.MustCompile(`^[A-Z]{1,3} \d\.\d\d$`)
+
+// anota guarda o iRating e a carteira quando o piloto entra na pista, uma vez por sessão online de Sports Car.
+// Offline não há número de subsessão, e o iRacing informa iRating 1 e carteira "R 0.01". Ao rever uma corrida, os números são antigos.
+// As outras categorias têm iRating e carteira próprios.
+func (n *Nucleo) anota(a Amostra) {
 	in := n.info
-	if in.SubSessao == 0 || in.IRating <= 1 || in.IRating > 15000 || in.Carro == "" || !dePista(in.Categoria) {
+	if !a.Pilotando || in.SubSessao == 0 || in.Modo != "full" || in.IRating <= 1 || in.IRating > 15000 || !esportivo(in.Categoria) {
 		return
 	}
-	if r := n.rating; r != nil && r.SubSessao == in.SubSessao && r.Cliente == in.Cliente && r.IR == in.IRating {
+	if !formatoCarteira.MatchString(in.Carteira) {
+		in.Carteira = ""
+	}
+	if r := n.rating; r != nil && r.SubSessao == in.SubSessao && r.Cliente == in.Cliente && r.IR == in.IRating && r.Carteira == in.Carteira {
 		return
 	}
-	n.rating = &Rating{IR: in.IRating, Cliente: in.Cliente, SubSessao: in.SubSessao, Carro: in.Carro, Em: time.Now().UnixMilli()}
-	log.Printf("iRating %d, categoria %q, carro %q", in.IRating, in.Categoria, in.Carro)
+	n.rating = &Rating{IR: in.IRating, Carteira: in.Carteira, Cliente: in.Cliente, SubSessao: in.SubSessao, Em: time.Now().UnixMilli()}
+	log.Printf("iRating %d, carteira %q", in.IRating, in.Carteira)
 	select {
 	case n.acorda <- struct{}{}:
 	default:
 	}
 }
 
-func dePista(cat string) bool {
-	c := strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(cat), " ", ""), "_", "")
-	return c == "sportscar" || c == "road"
+func esportivo(cat string) bool {
+	return strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(cat), " ", ""), "_", "") == "sportscar"
 }
 
-// enviaRating grava só quando o carro é o de uma prova da equipe ou um dos candidatos a ela. Com a categoria "Road",
-// o texto do iRacing não separa Sports Car de Formula, e o carro resolve a dúvida.
-func (n *Nucleo) enviaRating(m Membro, provas []Prova, evs []Evento) (falhou bool) {
+func (n *Nucleo) enviaRating(m Membro) (falhou bool) {
 	n.mu.Lock()
 	r := n.rating
 	n.mu.Unlock()
 	if r == nil || r.visto || strconv.Itoa(r.Cliente) != m.IRacing {
 		return false
 	}
-	for _, p := range provas {
-		if serve(p, eventoDe(p, evs), r.Carro) {
-			if err := n.Nuvem.GravaIRating(m.Piloto, r.IR, r.Em); err != nil {
-				log.Print("iRating: ", err)
-				return true
-			}
-			n.mu.Lock()
-			r.visto = true
-			n.mu.Unlock()
-			return false
-		}
+	if err := n.Nuvem.GravaRating(m.Piloto, r); err != nil {
+		log.Print("iRating: ", err)
+		return true
 	}
+	n.mu.Lock()
+	r.visto = true
+	n.mu.Unlock()
 	return false
 }
 
@@ -256,7 +256,7 @@ func (n *Nucleo) Envia() bool {
 	n.mu.Lock()
 	n.chefe = m.Papel == "chefe"
 	n.mu.Unlock()
-	resta := n.enviaRating(m, provas, evs)
+	resta := n.enviaRating(m)
 	resta = n.enviaTracados(m) || resta
 	resta = n.enviaReferencias(m) || resta
 	if len(pend) == 0 {

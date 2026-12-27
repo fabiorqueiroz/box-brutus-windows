@@ -83,7 +83,8 @@
 
   /* ---------- .blap: a melhor volta que o iRacing guarda em Documentos\iRacing\lapfiles, também entregue em pacotes de setup ----------
      O iRacing não documenta o formato. Isto vale para a versão 3 e confere tudo o que dá: se algo não bater, recusa em vez de adivinhar.
-     Cabeçalho até 1472 (conta em 12, carro em 140, tempo da volta em 1460, setores em 1468), 32 bytes por setor e 28 por ponto, um a cada 2 m. */
+     Cabeçalho até 1472 (conta em 12, carro em 140, tempo da volta em 1460, setores em 1468), 32 bytes por setor e 28 por ponto, um a cada 2 m.
+     A marcha vem somada de um: 0 é ré e 1 é neutro (conferido com o .ibt da mesma volta). */
   function leBlap(buf) {
     const d = new DataView(buf), f = p => d.getFloat32(p, true), u = p => d.getUint32(p, true), erro = () => { throw Error('Não reconheci este .blap. O iRacing pode ter mudado o formato; envie um .ibt ou CSV.'); };
     if (buf.byteLength < 2000 || d.getUint32(0) !== 0x424C4150 || u(4) !== 3) erro();
@@ -91,7 +92,7 @@
     const s = { p: [], t: [], v: [], f: [], a: [], m: [], d: [], r: [] }, m = []; let o = 1472 + ns * 32, t0 = 0, fim = 0;
     for (let k = 0; k < ns; k++) {
       const q = 1472 + k * 32, a = f(q), b = f(q + 4), n = u(q + 8), dur = f(q + 24); if (Math.abs(a - fim) > 1 || !(b > a) || b > 30000 || n < 10 || n > 20000 || o + n * 28 > buf.byteLength || !(dur > 0)) erro();
-      for (let i = 0; i < n; i++, o += 28) { const t = f(o), x = a + (b - a) * i / (n - 1); if (!(t >= 0 && t <= dur + .01)) erro(); if (i === 0 && k) continue; if (m.length && t0 + t <= s.t[s.t.length - 1]) erro(); m.push(x); s.t.push(t0 + t); s.r.push(f(o + 8)); s.a.push(d.getUint8(o + 24) / 255); s.f.push(d.getUint8(o + 25) / 255); const g = d.getUint8(o + 27); s.m.push(g > 9 ? 0 : g); s.d.push(0); }
+      for (let i = 0; i < n; i++, o += 28) { const t = f(o), x = a + (b - a) * i / (n - 1); if (!(t >= 0 && t <= dur + .01)) erro(); if (i === 0 && k) continue; if (m.length && t0 + t <= s.t[s.t.length - 1]) erro(); m.push(x); s.t.push(t0 + t); s.r.push(f(o + 8)); s.a.push(d.getUint8(o + 24) / 255); s.f.push(d.getUint8(o + 25) / 255); const g = d.getUint8(o + 27); s.m.push(g > 9 ? 0 : g - 1); s.d.push(0); }
       t0 += dur; fim = b;
     }
     if (Math.abs(t0 - total) > .05 || o !== buf.byteLength) erro();
