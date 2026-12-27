@@ -40,7 +40,7 @@ func fazBlap(cliente, carro int, comp float64, vel func(p float64) float64) []by
 		for i := s[0]; i <= s[1]; i, o = i+1, o+28 {
 			f(o, t[i]-t[s[0]])
 			f(o+8, float64(i)/float64(n)*6)
-			b[o+24], b[o+25], b[o+27] = 200, 30, 4
+			b[o+24], b[o+25], b[o+27] = 200, 30, 5 // quarta marcha
 		}
 	}
 	return b
@@ -56,7 +56,7 @@ func TestLeBlap(t *testing.T) {
 		t.Fatal(err, r)
 	}
 	for i := 5; i < 1990; i += 7 {
-		if x := r.Pontos[i]; math.Abs(x.V-ritmo(x.P)) > 1.5 {
+		if x := r.Pontos[i]; math.Abs(x.V-ritmo(x.P)) > 1.5 || x.M != 4 {
 			t.Fatalf("%d: %v, devia ser %v", i, x.V, ritmo(x.P))
 		}
 	}
@@ -87,7 +87,7 @@ func TestLeBlap(t *testing.T) {
 	c := exec.Command(node, "-e", `
 const fs = require('fs'), T = require('../public/telemetria.js'), e = JSON.parse(fs.readFileSync(0)), b = fs.readFileSync(e.arq), r = T.leBlap(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
 if (r.cliente !== '777' || r.carroId !== 169 || Math.abs(r.t - e.t) > .001) throw Error('cabeçalho');
-const x = T.decodifica(T.codifica(r.c)), y = T.decodifica(e.d), folga = { t: .0051, v: .11, f: .017, a: .017, m: 0, d: 0 };
+const x = T.decodifica(T.codifica(r.c)), y = T.decodifica(e.d), folga = { t: .0051, v: .11, f: .017, a: .017, d: 0 };
 for (const k in folga) for (let i = 0; i < 400; i++) if (!(Math.abs(x[k][i] - y[k][i]) <= folga[k])) throw Error(k + ' ' + i + ': ' + x[k][i] + ' e ' + y[k][i]);
 if (T.codRumo(r.c.r) !== e.rumo) T.leRumo(e.rumo).forEach((q, i) => { if (Math.abs(Math.sin((q - r.c.r[i]) / 2)) > .001) throw Error('rumo ' + i); });`)
 	c.Stdin = strings.NewReader(string(e))

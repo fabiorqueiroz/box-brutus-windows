@@ -65,12 +65,12 @@ func leBlap(b []byte) (*Blap, error) {
 			if l := len(r.Pontos); l > 0 && t0+t <= r.Pontos[l-1].T {
 				return nil, errBlap
 			}
-			x := Ponto{P: de + (ate-de)*float64(i)/float64(n-1), T: t0 + t, R: f(o + 8), A: float64(b[o+24]) / 255, F: float64(b[o+25]) / 255, M: int(b[o+27])}
+			x := Ponto{P: de + (ate-de)*float64(i)/float64(n-1), T: t0 + t, R: f(o + 8), A: float64(b[o+24]) / 255, F: float64(b[o+25]) / 255, M: int(b[o+27]) - 1} // 0 é ré e 1 é neutro
 			if math.IsNaN(x.R) || math.IsInf(x.R, 0) {
 				return nil, errBlap
 			}
-			if x.M > 9 { // ré
-				x.M = 0
+			if x.M > 9 {
+				return nil, errBlap
 			}
 			r.Pontos = append(r.Pontos, x)
 		}
