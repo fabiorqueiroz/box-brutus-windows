@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"net/url"
@@ -20,7 +21,9 @@ var (
 	enderecoToken = "https://securetoken.googleapis.com"
 	enderecoBanco = "https://firestore.googleapis.com"
 	projeto       = "brutus-racing"
-	chaveFixa     = ""
+	// Serviço que manda os alertas da corrida ao celular do time. O app tem o mesmo endereço em public/sinal.js
+	enderecoAlertas = "https://brutus-aovivo.fabioribeiroqueiroz.workers.dev"
+	chaveFixa       = ""
 )
 
 var (
@@ -28,6 +31,7 @@ var (
 	errNaoExiste = errors.New("não existe")
 	errJaExiste  = errors.New("já existe")
 	errNegado    = errors.New("sem permissão")
+	errMudou     = errors.New("o documento mudou no meio")
 )
 
 // Nuvem grava os treinos com a conta do próprio piloto, sob as mesmas regras do app.
@@ -152,6 +156,10 @@ func (n *Nuvem) banco(metodo, caminho string, d map[string]any) (map[string]any,
 		return nil, errNaoExiste
 	case 409:
 		return nil, errJaExiste
+	case 400:
+		if bytes.Contains(b, []byte("FAILED_PRECONDITION")) { // alguém mudou o documento entre a leitura e a gravação
+			return nil, errMudou
+		}
 	}
 	return nil, fmt.Errorf("o banco respondeu %d", r.StatusCode)
 }
@@ -208,6 +216,57 @@ func numero(doc map[string]any, k string) float64 {
 	return x
 }
 
+// deBanco desfaz o formato do Firestore
+func deBanco(v any) any {
+	m, _ := v.(map[string]any)
+	for k, x := range m {
+		switch k {
+		case "integerValue":
+			s, _ := x.(string)
+			i, _ := strconv.ParseInt(s, 10, 64)
+			return i
+		case "arrayValue":
+			a, _ := x.(map[string]any)
+			vs, _ := a["values"].([]any)
+			l := make([]any, len(vs))
+			for i := range vs {
+				l[i] = deBanco(vs[i])
+			}
+			return l
+		case "mapValue":
+			d, _ := x.(map[string]any)
+			return simples(d)
+		case "nullValue":
+			return nil
+		default:
+			return x
+		}
+	}
+	return nil
+}
+
+// simples devolve os campos de um documento como valores comuns
+func simples(doc map[string]any) map[string]any {
+	f, _ := doc["fields"].(map[string]any)
+	o := map[string]any{}
+	for k, v := range f {
+		o[k] = deBanco(v)
+	}
+	return o
+}
+
+func num(v any) float64 {
+	switch x := v.(type) {
+	case float64:
+		return x
+	case int64:
+		return float64(x)
+	case int:
+		return float64(x)
+	}
+	return 0
+}
+
 type Membro struct{ Nome, Status, Piloto, IRacing, Papel string }
 
 func (n *Nuvem) Membro() (Membro, error) {
@@ -219,6 +278,15 @@ func (n *Nuvem) Membro() (Membro, error) {
 		return Membro{}, err
 	}
 	return Membro{texto(d, "nome"), texto(d, "status"), texto(d, "piloto"), texto(d, "iracing"), texto(d, "papel")}, nil
+}
+
+// Publicada devolve o número da versão que o dono da equipe publicou no app. Sem conta ou sem conexão, vazio
+func (n *Nuvem) Publicada() string {
+	d, err := n.banco("GET", "config/programa", nil)
+	if err != nil && err != errNaoExiste && err != errDesligado {
+		log.Print("versão publicada: ", err)
+	}
+	return texto(d, "publicada")
 }
 
 func (n *Nuvem) Provas() ([]Prova, error) {
@@ -236,7 +304,7 @@ func (n *Nuvem) Provas() ([]Prova, error) {
 			if larg == 0 {
 				larg = numero(p, "largada")
 			}
-			out = append(out, Prova{nome[strings.LastIndex(nome, "/")+1:], texto(p, "nome"), texto(p, "evento"), texto(p, "carro"), larg, numero(p, "volta"), numero(p, "dur")})
+			out = append(out, Prova{nome[strings.LastIndex(nome, "/")+1:], texto(p, "nome"), texto(p, "evento"), texto(p, "carro"), larg, numero(p, "volta"), numero(p, "dur"), simples(p)})
 		}
 		if pag, _ = d["nextPageToken"].(string); pag == "" {
 			return out, nil

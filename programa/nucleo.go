@@ -31,6 +31,11 @@ type Nucleo struct {
 	chefe   bool    // só na conta do chefe o programa procura voltas de referência
 	tr      Tracador
 	acorda  chan struct{}
+	vivo    Vivo // o stint em andamento numa corrida de equipe
+	vivoEm  int64
+	pulso   chan struct{} // há novidade no Ao vivo
+
+	enviado [2]string // texto do último envio de treinos e do Ao vivo
 
 	tracouEm time.Time // último envio de traçado
 	contou   string    // último resumo das referências no registro
@@ -92,6 +97,15 @@ func (n *Nucleo) Le(t *Telemetria) {
 		n.guiou = time.Now()
 	}
 	n.anota(a)
+	n.vivo.Le(a, n.info, relogio())
+	n.vivoEm = relogio()
+	if n.vivo.mudou {
+		n.vivo.mudou = false
+		select {
+		case n.pulso <- struct{}{}:
+		default:
+		}
+	}
 	if n.tracar {
 		n.tr.Le(a, t.Ponto())
 	}
@@ -210,12 +224,24 @@ func (n *Nucleo) salva(s *Sessao) error {
 	return os.Rename(arq+".novo", arq)
 }
 
+// mostraEnvio escreve o último envio de treinos (0) e o do Ao vivo (1) no mesmo arquivo
+func (n *Nucleo) mostraEnvio(qual int, l []Envio) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.enviado[qual] = textoEnvios(l, time.Now())
+	t := n.enviado[0]
+	if n.enviado[1] != "" {
+		t = strings.TrimPrefix(t+"\r\n\r\nAo vivo, corrida de equipe\r\n", "\r\n\r\n") + n.enviado[1]
+	}
+	os.WriteFile(filepath.Join(n.Pasta, "ultimo-envio.txt"), []byte(t), 0o600)
+}
+
 // Envia manda tudo o que está pendente. Devolve verdadeiro se convém tentar de novo.
 func (n *Nucleo) Envia() bool {
 	n.Nuvem.Envios = nil
 	defer func() {
 		if len(n.Nuvem.Envios) > 0 {
-			os.WriteFile(filepath.Join(n.Pasta, "ultimo-envio.txt"), []byte(textoEnvios(n.Nuvem.Envios, time.Now())), 0o600)
+			n.mostraEnvio(0, n.Nuvem.Envios)
 		}
 	}()
 	arqs, _ := filepath.Glob(filepath.Join(n.Pasta, "treinos", "*.json"))

@@ -66,7 +66,7 @@ func bandeja(pasta string) {
 		}
 	}
 	novo := func(chave string) *Nuvem { n := novaNuvem(chave); n.Trocou = guarda; return n }
-	n := &Nucleo{Pasta: pasta, IRacing: pastaIRacing(), Nuvem: novo(leChave(arqChave)), acorda: make(chan struct{}, 1), tracar: sim}
+	n := &Nucleo{Pasta: pasta, IRacing: pastaIRacing(), Nuvem: novo(leChave(arqChave)), acorda: make(chan struct{}, 1), pulso: make(chan struct{}, 1), tracar: sim}
 	n.Avisa = func(e, t string) {
 		mEstado.SetTitle(e)
 		mTreino.SetTitle(t)
@@ -81,7 +81,25 @@ func bandeja(pasta string) {
 		}
 	})
 
-	contas := make(chan string)
+	contas, contasVivo := make(chan string), make(chan string, 1)
+	go func() { // o Ao vivo não espera o envio dos treinos
+		x := &Transmissor{Nuvem: novo(leChave(arqChave)), Alertas: enderecoAlertas, Mostra: func(l []Envio) { n.mostraEnvio(1, l) }}
+		espera := time.NewTimer(entreSinais)
+		for {
+			select {
+			case c := <-contasVivo:
+				x = &Transmissor{Nuvem: novo(c), Alertas: x.Alertas, Mostra: x.Mostra}
+			case <-n.pulso:
+			case <-espera.C:
+			}
+			if x.Manda(n) {
+				espera.Reset(10 * time.Second)
+			} else {
+				espera.Reset(entreSinais)
+			}
+		}
+	}()
+	publicadas := make(chan chan string)
 	go func() { // único lugar que envia
 		espera := time.NewTimer(0)
 		ronda := time.NewTicker(entreRondas)
@@ -90,7 +108,10 @@ func bandeja(pasta string) {
 			case c := <-contas:
 				n.Nuvem = novo(c)
 				guarda(c)
+				contasVivo <- c
 				espera.Reset(0)
+			case r := <-publicadas:
+				r <- n.Nuvem.Publicada()
 			case <-n.acorda:
 				espera.Reset(20 * time.Second)
 			case <-ronda.C:
@@ -149,7 +170,7 @@ func bandeja(pasta string) {
 	}()
 	pedido := pedidoDeSaida()
 	avisaQueAbriu()
-	go mantemAtual(pasta, mVersao.SetTitle, systray.Quit)
+	go mantemAtual(pasta, func() string { r := make(chan string); publicadas <- r; return <-r }, mVersao.SetTitle, systray.Quit)
 	for {
 		select {
 		case <-mApp.ClickedCh:

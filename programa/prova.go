@@ -10,6 +10,7 @@ import (
 type Prova struct {
 	ID, Nome, Evento, Carro string
 	Largada, Volta, Dur     float64
+	Campos                  map[string]any // o documento inteiro, para o Ao vivo
 }
 type Evento struct {
 	ID, Nome, Pista string

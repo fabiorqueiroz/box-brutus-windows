@@ -3,7 +3,7 @@
 Fica no ícone da Brutus, perto do relógio. Quando o piloto anda no iRacing, mede as voltas e o consumo e grava na coleção `treinos` do app.
 
 - **Instalar:** abrir `BoxBrutus.exe` e aceitar. Ele se copia para `%LOCALAPPDATA%\BoxBrutus`, passa a abrir com o Windows e leva o piloto a `conectar.html` para ligar a conta. Não pede administrador.
-- **Atualizar:** sozinho. Procura versão nova ao abrir e a cada 6 horas em `public/programa.json`, só aceita o arquivo com a impressão digital (SHA-256) anunciada ali e espera o iRacing fechar. Se a versão nova não abrir, volta à anterior. Abrir à mão o arquivo de uma versão nova também funciona.
+- **Atualizar:** sozinho. Ao abrir e a cada 6 horas, procura versão nova em `public/programa.json`, a do time, e em `public/programa-nova.json`, que só vale depois que o dono clica em Publicar no app (`config/programa` guarda o número). Só aceita o arquivo com a impressão digital (SHA-256) anunciada ali e espera o iRacing fechar. Se a versão nova não abrir, volta à anterior. Abrir à mão o arquivo de uma versão nova também funciona.
 - **Remover:** Configurações do Windows, Aplicativos, Box Brutus.
 
 ## Como mede
@@ -15,6 +15,7 @@ Fica no ícone da Brutus, perto do relógio. Quando o piloto anda no iRacing, me
 - iRating e carteira: quando o piloto entra na pista em sessão online de Sports Car, atualiza `ir`, `irEm`, `lic` e `licEm` dele. Os dos outros são ignorados, assim como sessões offline, gravações revistas e outras categorias. Vale o que o iRacing informou naquela sessão: o resultado de uma corrida só aparece na seguinte.
 - Volta de referência: só na conta do chefe e com o mesmo sim do traçado, olha `setups` e `lapfiles`, em `Documentos\iRacing`, a cada 2 minutos, nunca com o piloto na pista. Um `.blap` de outra conta do iRacing, com carro, comprimento e desenho de velocidade iguais aos de uma volta dele, entra em `referencias` visível só para ele, que decide no app se mostra ao time. De cada pista e carro vai só a semana mais nova, pelas pastas do pacote (`2026/Season 4/Week 1`) ou pela data do arquivo. As voltas do próprio chefe ficam de fora. Nas outras contas as pastas nem são abertas.
 - Traçado (tela Curva a curva do app): só com o sim do piloto, em pergunta à parte, e com liga e desliga no menu. Usa o mesmo formato de `public/telemetria.js`; um teste compara os dois.
+- Ao vivo (`aovivo.go`): em corrida de equipe cadastrada no app, com o piloto no carro, manda a cada minuto e em cada mudança o estado do carro, as voltas, o combustível e a previsão de parada. Registra a largada, as paradas e as trocas. Fora do carro, não manda nada.
 - Sem internet, os treinos ficam no PC e seguem depois.
 
 ## Permissões
@@ -33,6 +34,7 @@ Antes de instalar, o programa explica o que lê, o que envia e o que guarda, e s
 
 1. Mudar a versão em `.github/workflows/programa.yml` e rodar `./montar.sh X.Y.Z`.
 2. Copiar `programa/`, o fluxo e os três arquivos de `public/` que os testes usam (`eventos.js`, `carros.js`, `telemetria.js`) para o repositório público `box-brutus-windows`, e pôr o `BoxBrutus.exe` em `versoes/X.Y.Z/` de lá, atualizando o link do README. O plano gratuito do Firebase não aceita programas. Quem montar a mesma versão com o mesmo Go chega à mesma impressão digital.
-3. Rodar `./anunciar.sh X.Y.Z https://raw.githubusercontent.com/fabiorqueiroz/box-brutus-windows/main/versoes/X.Y.Z/BoxBrutus.exe`, que confere o arquivo no ar e escreve `public/programa.json`. Ao entrar no `main`, os PCs dos pilotos se atualizam.
+3. Rodar `./anunciar.sh X.Y.Z https://raw.githubusercontent.com/fabiorqueiroz/box-brutus-windows/main/versoes/X.Y.Z/BoxBrutus.exe`, que confere o arquivo no ar e escreve `public/programa-nova.json`. Quando isso entra no `main`, o app mostra ao dono o botão Publicar, e com o clique os PCs se atualizam. Um terceiro texto, opcional, diz o que mudou.
+4. Depois do clique, `./anunciar.sh --time` põe a mesma versão em `public/programa.json`. É por ali que se atualizam os programas anteriores ao 1.6.0, que não conhecem o clique.
 
 `teste-atualizacao.sh` faz a troca de versão de verdade, no Windows, incluindo uma versão quebrada.

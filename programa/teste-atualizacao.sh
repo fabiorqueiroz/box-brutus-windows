@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 d=$(mktemp -d); mkdir -p "$d/srv" "$d/ruim" "$d/dados"
 export LOCALAPPDATA; LOCALAPPDATA=$(cygpath -w "$d/dados")
 p=$d/dados/BoxBrutus
-mkdir -p "$p"; echo "3 teste" > "$p/aceite.txt" # pula a pergunta da instalação
+mkdir -p "$p"; echo "$(sed -n 's/.*numeroTermo *= *"\([0-9]*\)".*/\1/p' termo.go) teste" > "$p/aceite.txt" # pula a pergunta da instalação
 monta() { go build -ldflags "-H windowsgui -X main.enderecoApp=http://127.0.0.1:5055 -X main.versao=$1 -X main.primeiraProcura=2s -X main.entreProcuras=4s" -o "$d/srv/$1.exe" .; }
 monta 1.0.0; monta 1.0.1
 printf 'package main\nfunc main() { panic("quebrada") }\n' > "$d/ruim/main.go"

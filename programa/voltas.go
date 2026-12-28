@@ -11,6 +11,9 @@ type Amostra struct {
 	T, Ultima, Pos, Litros       float64
 	TPista, TAr                  float64
 	Pilotando, Box, Noite, Chuva bool
+	Estado, IncTime              int     // situação da sessão (4 é bandeira verde) e incidentes do time
+	Resta, Reparo                float64 // segundos até o fim da sessão e de reparo obrigatório
+	Reboque                      bool
 }
 
 type Volta struct {

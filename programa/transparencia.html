@@ -10,7 +10,8 @@
 <li>Sessão e volta: <code>SessionUniqueID</code>, <code>SessionNum</code>, <code>SessionTime</code>, <code>LapCompleted</code>, <code>LapLastLapTime</code>, <code>LapDistPct</code></li>
 <li>Carro: <code>IsOnTrack</code>, <code>OnPitRoad</code>, <code>FuelLevel</code>, <code>PlayerCarMyIncidentCount</code></li>
 <li>Pista e tempo: <code>TrackTempCrew</code> (ou <code>TrackTemp</code>), <code>AirTemp</code>, <code>SolarAltitude</code>, <code>WeatherDeclaredWet</code>, <code>TrackWetness</code></li>
-<li>Texto da sessão: pista, traçado, categoria, tipo da sessão, número da subsessão, carro, tanque permitido, modo do simulador, seu ID do iRacing, seu iRating e sua carteira</li>
+<li>Andamento da corrida, usado só em sessão de equipe: <code>SessionState</code>, <code>SessionTimeRemain</code>, <code>PlayerCarTeamIncidentCount</code>, <code>PlayerCarTowTime</code> (reboque), <code>PitRepairLeft</code> (reparo)</li>
+<li>Texto da sessão: se é corrida de equipe e o número do seu time, pista, traçado, categoria, tipo da sessão, número da subsessão, carro, tanque permitido, modo do simulador, seu ID do iRacing, seu iRating e sua carteira</li>
 </ul>
 <p>O texto da sessão também traz os outros participantes. O programa passa por essas linhas para achar a sua e não guarda nem envia nada dos outros.</p>
 
@@ -25,6 +26,17 @@
 </ul>
 <p>Quando você entra na pista em uma sessão online de Sports Car, também o seu iRating (<code>ir</code>), a sua carteira (<code>lic</code>, como "B 4.73") e a data da leitura (<code>irEm</code> e <code>licEm</code>), no seu cadastro de piloto. Em sessões offline, nenhum dos dois é enviado.</p>
 <p>Os pilotos aprovados pela equipe veem esses dados no app. Para conferir o que saiu daqui, abra <b>Ver o último envio</b> no menu do programa.</p>
+
+<h2>Ao vivo, só em corrida de equipe</h2>
+<p>Quando você está no carro em uma corrida com troca de pilotos, e essa corrida está cadastrada no app, o programa mantém a tela Ao vivo do time atualizada. Em corrida sozinho, em treino e com outra pessoa no carro, nada desta seção é enviado. A exceção é o treino em equipe que o chefe marcar no app como teste do Ao vivo.</p>
+<p>A cada minuto, e na hora em que algo muda, vai um sinal para a coleção <code>vivo</code>, sempre no lugar do anterior:</p>
+<ul>
+<li>Quem e quando: <code>uid</code>, <code>piloto</code>, <code>em</code>, <code>versao</code></li>
+<li>O carro: <code>estado</code> (na pista, no box, parado, no reboque, sem piloto ou fim) e <code>desde</code> quando, <code>box</code>, <code>batida</code> (houve reboque ou reparo), <code>rep</code> (segundos de reparo), <code>litros</code> no tanque e <code>inc</code> (incidentes do time)</li>
+<li>O stint: <code>n</code> (número), <code>ini</code> (começo), <code>voltas</code>, <code>volta</code> e <code>cons</code> (médias), <code>resta</code> (voltas que ainda dá para dar), <code>fim</code> (previsão da parada), <code>ultimo</code> e <code>faltavam</code> (voltas que ainda dava para dar ao entrar no box)</li>
+</ul>
+<p>Na largada, nas paradas e nas trocas, ele também atualiza a corrida, na coleção <code>provas</code>: <code>largadaReal</code>, <code>inc</code>, quem está no carro em <code>escala</code> e, em <code>reais</code>, o stint que acabou: <code>p</code> (piloto), <code>ini</code>, <code>fim</code>, <code>voltas</code>, <code>litros</code>, <code>motivo</code>, <code>batida</code>, <code>prev</code> (minutos de reparo), <code>saida</code> do box, <code>parado</code> (segundos no box), <code>voltou</code>, <code>auto</code> e <code>estimado</code>. Se o colega que saiu do carro não usa o programa, o stint dele é registrado por estimativa.</p>
+<p>Depois de cada sinal, o programa avisa o serviço de alertas da equipe qual é a corrida (<code>prova</code>). O serviço lê o sinal no app, com a sua permissão, e manda o alerta ao celular de quem corre, dos chefes e de quem está de plantão.</p>
 
 <h2>O traçado das voltas, só se você quiser</h2>
 <p>É uma pergunta à parte e vem desligado. Se você disser não, nada desta seção é lido nem enviado, e os treinos continuam iguais. Para mudar de ideia, use <b>Enviar o traçado das voltas</b> no menu.</p>
@@ -48,8 +60,9 @@
 <h2>Com quem ele fala</h2>
 <ul>
 <li><code>brutus-racing.web.app</code>: o app da equipe. O programa busca a lista de eventos e de carros, a configuração pública e o aviso de versão nova.</li>
-<li><code>firestore.googleapis.com</code>: o banco de dados do app. Recebe os envios acima. O programa também lê ali o seu cadastro no app, o seu iRating e a sua carteira gravados e as provas.</li>
+<li><code>firestore.googleapis.com</code>: o banco de dados do app. Recebe os envios acima. O programa também lê ali o seu cadastro no app, o seu iRating e a sua carteira gravados, as provas e o número da versão do programa publicada para o time.</li>
 <li><code>securetoken.googleapis.com</code>: o Google confirma que a conta é sua.</li>
+<li><code>brutus-aovivo.fabioribeiroqueiroz.workers.dev</code>: o serviço de alertas da equipe, na Cloudflare. Só em corrida de equipe. Recebe o número da corrida e uma prova de login que vence em uma hora. Com ela, lê no app a corrida, os nomes dos pilotos, o sinal e o seu cadastro.</li>
 <li>O endereço indicado no aviso de versão nova, só para baixar a atualização.</li>
 </ul>
 <p>Ao ligar a conta, ele abre uma página no seu navegador e escuta em <code>127.0.0.1</code>, só dentro deste PC, por no máximo 10 minutos. Fora isso, não aceita conexões. Como em qualquer acesso à internet, esses servidores veem o seu endereço IP.</p>

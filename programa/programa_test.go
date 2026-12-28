@@ -286,7 +286,7 @@ func TestProva(t *testing.T) {
 		t.Fatal(evs)
 	}
 	P := "Porsche 911 GT3 R (992)"
-	pv := []Prova{{"a", "Daytona 24", "daytona24", P, 1e12, 104, 24}, {"b", "Nürburgring 24h", "", P, 1e12, 495, 24}, {"c", "Spa 24", "spa24", P, 1e10, 138, 24}}
+	pv := []Prova{{"a", "Daytona 24", "daytona24", P, 1e12, 104, 24, nil}, {"b", "Nürburgring 24h", "", P, 1e12, 495, 24, nil}, {"c", "Spa 24", "spa24", P, 1e10, 138, 24, nil}}
 	acha := func(pista, carro string, volta float64, l []Prova) string {
 		return achaProva(&Sessao{Pista: pista, Carro: carro}, volta, l, evs, 9e11)
 	}
@@ -321,10 +321,10 @@ func TestProva(t *testing.T) {
 			t.Errorf("%s: %q", carro, g)
 		}
 	}
-	if g := com(Prova{"0b", "Daytona 24", "daytona24", P, 1e12, 104, 24}, Prova{"z", "Daytona 24", "daytona24", P, 1e12, 104, 24}); g != "0b" {
+	if g := com(Prova{"0b", "Daytona 24", "daytona24", P, 1e12, 104, 24, nil}, Prova{"z", "Daytona 24", "daytona24", P, 1e12, 104, 24, nil}); g != "0b" {
 		t.Error("dois carros no mesmo evento deveriam dar o menor id:", g)
 	}
-	if g := com(Prova{"d", "Daytona 24 treino", "", P, 1e12, 104, 6}); g != "" {
+	if g := com(Prova{"d", "Daytona 24 treino", "", P, 1e12, 104, 6, nil}); g != "" {
 		t.Error("eventos diferentes deveriam ficar sem ligação:", g)
 	}
 }
@@ -424,7 +424,7 @@ func TestVersaoNova(t *testing.T) {
 		return fmt.Sprintf(`{"versao":"1.2.1","url":"%s","sha256":"%x","tamanho":%d}`, url, soma, len(corpo))
 	}
 	resposta = aviso(s.URL + "/x.exe")
-	v, err := procuraVersao(s.Client())
+	v, err := procuraVersao(s.Client(), "")
 	if err != nil || v == nil {
 		t.Fatal(v, err)
 	}
@@ -442,8 +442,47 @@ func TestVersaoNova(t *testing.T) {
 		}
 	}
 	resposta = `{"versao":"1.2.1","url":"` + s.URL + `"}`
-	if _, err := procuraVersao(s.Client()); err == nil {
+	if _, err := procuraVersao(s.Client(), ""); err == nil {
 		t.Error("aceitou aviso sem impressão digital")
+	}
+}
+
+func TestVersaoPublicada(t *testing.T) {
+	avisos := map[string]string{}
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a := avisos[r.URL.Path]; a != "" {
+			w.Write([]byte(a))
+		} else {
+			w.WriteHeader(404)
+		}
+	}))
+	defer s.Close()
+	velhoApp, velhaVersao := enderecoApp, versao
+	defer func() { enderecoApp, versao = velhoApp, velhaVersao }()
+	enderecoApp, versao = s.URL, "1.5.0"
+	for _, c := range [][4]string{ // do time, nova, publicada, esperada
+		{"1.5.0", "1.6.0", "", ""},           // ainda não publicada
+		{"1.5.0", "1.6.0", "1.6.0", "1.6.0"}, // publicada
+		{"1.5.0", "1.7.0", "1.6.0", ""},      // o clique vale para uma versão só
+		{"1.6.0", "1.7.0", "1.6.0", "1.6.0"}, // a do time continua chegando
+		{"1.7.0", "1.6.0", "1.6.0", "1.7.0"}, // entre as duas, a mais nova
+		{"1.5.0", "1.4.0", "1.4.0", ""},      // nunca volta
+		{"1.6.0", "", "1.7.0", "1.6.0"},      // sem aviso da nova
+		{"1.6.0", "{", "1.7.0", "1.6.0"},     // aviso quebrado não impede a do time
+	} {
+		avisos = map[string]string{}
+		for i, arq := range []string{"/programa.json", "/programa-nova.json"} {
+			if c[i] != "" {
+				avisos[arq] = fmt.Sprintf(`{"versao":"%s","url":"%s/x","sha256":"%064d","tamanho":9}`, c[i], s.URL, 1)
+			}
+		}
+		if c[1] == "{" {
+			avisos["/programa-nova.json"] = "{"
+		}
+		v, err := procuraVersao(s.Client(), c[2])
+		if err != nil || (v == nil) != (c[3] == "") || v != nil && v.Versao != c[3] {
+			t.Error(c, v, err)
+		}
 	}
 }
 
@@ -475,8 +514,29 @@ func TestTransparencia(t *testing.T) {
 	for k := range camposRating(&Rating{Carteira: "x"}) {
 		cita(k)
 	}
+	for _, e := range []string{"pista", "box"} {
+		for k := range (&Vivo{estado: e, voltaPv: 100, consPv: 3, ant: Amostra{Litros: 50}}).sinal(1, "u", "p", 0) {
+			cita(k)
+		}
+	}
+	pv := map[string]any{"largadaReal": int64(1), "escala": []any{map[string]any{"p": "x"}}}
+	for _, r := range []map[string]any{aplica(map[string]any{}, Fato{Tipo: "largou"}, "p", 0), aplica(pv, Fato{Tipo: "assumiu", Box: true, Em: 1e7, Total: 9}, "p", 3), aplica(pv, Fato{Tipo: "parou", Fim: 1e6, Batida: true}, "p", 3)} {
+		for k := range r {
+			cita(k)
+		}
+		for _, x := range lista(r["reais"]) {
+			for k := range mapa(x) {
+				cita(k)
+			}
+		}
+	}
+	u := aplica(map[string]any{"largadaReal": int64(1), "reais": []any{map[string]any{"p": "p", "fim": int64(5), "batida": true}}}, Fato{Tipo: "saiu", Em: 9}, "p", 0)
+	for k := range mapa(lista(u["reais"])[0]) {
+		cita(k)
+	}
+	cita("prova")
 	var fonte string
-	for _, arq := range []string{"irsdk.go", "nuvem.go", "nucleo.go", "ligar.go", "atualiza.go", "tracado.go", "referencia.go"} {
+	for _, arq := range []string{"irsdk.go", "nuvem.go", "nucleo.go", "ligar.go", "atualiza.go", "tracado.go", "referencia.go", "aovivo.go"} {
 		b, err := os.ReadFile(arq)
 		if err != nil {
 			t.Fatal(err)

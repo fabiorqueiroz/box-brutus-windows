@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -14,7 +15,8 @@ import (
 	"time"
 )
 
-// Versao é o aviso de versão nova, publicado junto com o app em public/programa.json.
+// Versao é o aviso de versão nova, publicado junto com o app: public/programa.json traz a do time, e
+// public/programa-nova.json, a que espera o clique em Publicar.
 // O arquivo pode morar em qualquer endereço: só é aceito se a impressão digital (SHA-256) for a deste aviso,
 // que só muda por quem publica o app.
 type Versao struct {
@@ -59,8 +61,23 @@ func maisNova(nova, atual string) bool {
 	return false
 }
 
-func procuraVersao(c *http.Client) (*Versao, error) {
-	r, err := c.Get(enderecoApp + "/programa.json")
+// procuraVersao olha a versão do time e a nova, que só vale depois de publicada no app. O clique diz apenas o número:
+// o endereço e a impressão digital vêm sempre do aviso.
+func procuraVersao(c *http.Client, publicada string) (*Versao, error) {
+	v, err := leAviso(c, "/programa.json")
+	if publicada == "" {
+		return v, err
+	}
+	if t, e := leAviso(c, "/programa-nova.json"); e != nil {
+		log.Print("versão nova: ", e)
+	} else if t != nil && t.Versao == publicada && (v == nil || maisNova(t.Versao, v.Versao)) {
+		return t, nil
+	}
+	return v, err
+}
+
+func leAviso(c *http.Client, arq string) (*Versao, error) {
+	r, err := c.Get(enderecoApp + arq)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +86,7 @@ func procuraVersao(c *http.Client) (*Versao, error) {
 		return nil, nil
 	}
 	if r.StatusCode != 200 {
-		return nil, fmt.Errorf("programa.json respondeu %d", r.StatusCode)
+		return nil, fmt.Errorf("%s respondeu %d", arq, r.StatusCode)
 	}
 	v := &Versao{}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(v); err != nil {

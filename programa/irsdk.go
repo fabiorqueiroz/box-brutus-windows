@@ -116,6 +116,8 @@ func (t *Telemetria) Amostra() Amostra {
 		Voltas: int(t.n("LapCompleted")), Ultima: t.n("LapLastLapTime"), Pos: t.n("LapDistPct"),
 		Litros: t.n("FuelLevel"), Inc: int(inc), TPista: pista, TAr: t.n("AirTemp"),
 		Noite: t.n("SolarAltitude") < 0, Chuva: t.n("WeatherDeclaredWet") != 0 || t.n("TrackWetness") >= 3,
+		Estado: int(t.n("SessionState")), Resta: t.n("SessionTimeRemain"), IncTime: int(t.n("PlayerCarTeamIncidentCount")),
+		Reboque: t.n("PlayerCarTowTime") > 0, Reparo: t.n("PitRepairLeft"),
 	}
 }
 
@@ -128,6 +130,8 @@ type Info struct {
 	Carteira                             string  // idem, como "B 4.73"
 	Tanque, Comp                         float64 // litros e metros da pista
 	Tipos                                map[int]string
+	Equipe                               bool // corrida com troca de pilotos
+	TimeID                               int  // número do time no iRacing
 }
 
 func (t *Telemetria) Texto() string {
@@ -180,6 +184,12 @@ func leInfo(texto string) Info {
 			in.Pista = v
 		case "Category":
 			in.Categoria = v
+		case "TeamRacing":
+			in.Equipe = i == 1
+		case "TeamID":
+			if atual == meu {
+				in.TimeID = i
+			}
 		case "SimMode":
 			in.Modo = v
 		case "UserID":

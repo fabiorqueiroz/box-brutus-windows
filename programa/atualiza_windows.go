@@ -29,14 +29,14 @@ var (
 func duracao(s string) time.Duration { d, _ := time.ParseDuration(s); return d }
 
 // mantemAtual procura versão nova, espera o iRacing fechar e troca. Chama sai quando a nova assumiu.
-func mantemAtual(pasta string, diz func(string), sai func()) {
+func mantemAtual(pasta string, publicada func() string, diz func(string), sai func()) {
 	if _, ok := partes(versao); !ok {
 		return
 	}
 	recusada := filepath.Join(pasta, "versao-recusada.txt")
 	time.Sleep(duracao(primeiraProcura))
 	for ; ; time.Sleep(duracao(entreProcuras)) {
-		v, err := procuraVersao(clienteDownload())
+		v, err := procuraVersao(clienteDownload(), publicada())
 		if err != nil {
 			log.Print("procura de versão: ", err)
 			continue

@@ -12,16 +12,18 @@ import (
 )
 
 // Muda quando o programa passa a ler ou enviar algo a mais. Aí ele pergunta de novo.
-const numeroTermo = "3"
+const numeroTermo = "4"
 
 //go:embed transparencia.html
 var transparencia string
 
 const termo = `Este programa lê só os dados que o iRacing libera neste PC e manda ao app da equipe o resumo dos seus treinos.
 
-LÊ: tempo de volta, combustível, passagem pelo box, incidentes, pista, carro, clima, seu ID do iRacing, seu iRating e sua carteira.
+LÊ: tempo de volta, combustível, passagem pelo box, incidentes, pista, carro, clima, seu ID do iRacing, seu iRating, sua carteira e, em corrida de equipe, o andamento da corrida e o número do time.
 
 ENVIA ao Box Brutus (brutus-racing.web.app, no Google Firebase): tempos e consumo das voltas limpas, tanque, incidentes, temperaturas, pista, carro, data, seu iRating e sua carteira. Os pilotos aprovados da equipe veem esses dados.
+
+EM CORRIDA DE EQUIPE cadastrada no app, com você no carro, ENVIA também a cada minuto e a cada parada: se o carro está na pista, no box, parado ou no reboque, voltas, combustível, reparo, incidentes do time e a previsão da parada. É o que atualiza a tela Ao vivo e avisa o celular do time. Fora de corrida de equipe, nada disso é enviado.
 
 SÓ COM OUTRO SIM, numa pergunta à parte: o traçado das suas voltas e, só na conta do chefe, voltas de referência das pastas do iRacing.
 
