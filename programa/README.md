@@ -3,7 +3,7 @@
 Fica no ícone da Brutus, perto do relógio. Quando o piloto anda no iRacing, mede as voltas e o consumo e grava na coleção `treinos` do app.
 
 - **Instalar:** abrir `BoxBrutus.exe` e aceitar. Ele se copia para `%LOCALAPPDATA%\BoxBrutus`, passa a abrir com o Windows e leva o piloto a `conectar.html` para ligar a conta. Não pede administrador.
-- **Atualizar:** sozinho. Ao abrir e a cada 6 horas, procura versão nova em `public/programa.json`, a do time, e em `public/programa-nova.json`, que só vale depois que o dono clica em Publicar no app (`config/programa` guarda o número). Só aceita o arquivo com a impressão digital (SHA-256) anunciada ali e espera o iRacing fechar. Se a versão nova não abrir, volta à anterior. Abrir à mão o arquivo de uma versão nova também funciona.
+- **Atualizar:** sozinho. Ao abrir, quando o iRacing fecha e a cada 30 minutos, procura versão nova em `public/programa.json`, a do time, e em `public/programa-nova.json`, que só vale depois que o dono clica em Publicar no app (`config/programa` guarda o número). Só aceita o arquivo com a impressão digital (SHA-256) anunciada ali e espera o iRacing fechar. Se a versão nova não abrir, volta à anterior. Abrir à mão o arquivo de uma versão nova também funciona.
 - **Remover:** Configurações do Windows, Aplicativos, Box Brutus.
 
 ## Como mede

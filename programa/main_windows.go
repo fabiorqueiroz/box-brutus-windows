@@ -78,6 +78,10 @@ func bandeja(pasta string) {
 			mSim.SetTitle("iRacing aberto, capturando")
 		} else {
 			mSim.SetTitle("iRacing fechado")
+			select {
+			case fechou <- struct{}{}:
+			default:
+			}
 		}
 	})
 

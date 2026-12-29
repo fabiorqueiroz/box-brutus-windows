@@ -18,15 +18,26 @@ const nomeAbriu = `Local\BoxBrutusAbriu`
 // Trocados na compilação de teste
 var (
 	primeiraProcura = "1m"
-	entreProcuras   = "6h"
+	entreProcuras   = "30m"
+	depoisDeFechar  = "30s" // dá tempo de enviar o treino antes
 )
 
 var (
 	simAberto atomic.Bool // o iRacing está em sessão
 	trocando  atomic.Bool // a versão nova está assumindo: esta para de capturar
+	fechou    = make(chan struct{}, 1)
 )
 
 func duracao(s string) time.Duration { d, _ := time.ParseDuration(s); return d }
+
+// esperaProcura volta de tempos em tempos ou logo depois que o iRacing fecha, a melhor hora para trocar de versão
+func esperaProcura() {
+	select {
+	case <-time.After(duracao(entreProcuras)):
+	case <-fechou:
+		time.Sleep(duracao(depoisDeFechar))
+	}
+}
 
 // mantemAtual procura versão nova, espera o iRacing fechar e troca. Chama sai quando a nova assumiu.
 func mantemAtual(pasta string, publicada func() string, diz func(string), sai func()) {
@@ -35,7 +46,7 @@ func mantemAtual(pasta string, publicada func() string, diz func(string), sai fu
 	}
 	recusada := filepath.Join(pasta, "versao-recusada.txt")
 	time.Sleep(duracao(primeiraProcura))
-	for ; ; time.Sleep(duracao(entreProcuras)) {
+	for ; ; esperaProcura() {
 		v, err := procuraVersao(clienteDownload(), publicada())
 		if err != nil {
 			log.Print("procura de versão: ", err)
